@@ -33,7 +33,7 @@ INDEX = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Boris Dashboard 入口</title>
+<title>Sesame Dashboard 入口</title>
 <style>
 :root{{--bg:#f4f5f7;--card:#fff;--ink:#171a21;--ink2:#3b4250;--muted:#6b7280;
 --line:#e3e6eb;--blue:#1d4ed8;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 12px rgba(16,24,40,.05);--radius:12px}}
@@ -58,7 +58,7 @@ footer{{color:var(--muted);font-size:12px;margin-top:28px;text-align:center}}
 </head>
 <body>
 <div class="wrap">
-  <h1>Dashboard 入口</h1>
+  <h1>Sesame Dashboard 入口</h1>
   <p class="sub">企業 IT 硬件 · 企業軟件 · 2026 Black Friday 格價 — 由每日排程自動更新</p>
   <div class="grid">
 {cards}
