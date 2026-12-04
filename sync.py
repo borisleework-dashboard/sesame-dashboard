@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""把三個 Dashboard 複製到 publish/ 並重新產生入口首頁 index.html。
+"""把兩個 Dashboard 複製到 publish/ 並重新產生入口首頁 index.html。
 
 用法： python3 publish/sync.py
-來源永遠係 dashboard/ 內三個 HTML（單一真相），publish/ 內嘅副本由本script覆寫。
+來源永遠係 dashboard/ 內兩個 HTML（單一真相），publish/ 內嘅副本由本script覆寫。
 """
 import html
 import os
@@ -22,9 +22,6 @@ ITEMS = [
     ("software.html", "software-dashboard.html",
      "企業軟件", "最新消息 × 規格 × 生命週期（EOL/EOS） × 市場版圖",
      "5+5 版本與授權｜每日 08:30 更新"),
-    ("black-friday.html", "black-friday-dashboard.html",
-     "2026 Black Friday", "香港格價對比 × 跨區價差 × 值得買建議",
-     "每日 10:00 / 20:00 更新"),
 ]
 
 INDEX = """<!DOCTYPE html>
@@ -59,7 +56,7 @@ footer{{color:var(--muted);font-size:12px;margin-top:28px;text-align:center}}
 <body>
 <div class="wrap">
   <h1>Sesame Dashboard 入口</h1>
-  <p class="sub">企業 IT 硬件 · 企業軟件 · 2026 Black Friday 格價 — 由每日排程自動更新</p>
+  <p class="sub">企業 IT 硬件 · 企業軟件 — 由每日排程自動更新</p>
   <div class="grid">
 {cards}
   </div>
@@ -96,7 +93,7 @@ def main() -> None:
         f.write(INDEX.format(cards="\n".join(cards), built=built))
 
     open(os.path.join(HERE, ".nojekyll"), "w").close()
-    print(f"已更新 {HERE}（index.html、3 個 dashboard 副本、.nojekyll）— {built}")
+    print(f"已更新 {HERE}（index.html、2 個 dashboard 副本、.nojekyll）— {built}")
 
 
 if __name__ == "__main__":
