@@ -1,11 +1,10 @@
 # Dashboard
 
-三個自帶資料、無外部依賴的單頁 Dashboard，透過 GitHub Pages 發佈：
+兩個自帶資料、無外部依賴的單頁 Dashboard，透過 GitHub Pages 發佈：
 
 - `index.html` — 入口頁
 - `hardware.html` — 企業 IT 硬件：最新消息 × 規格 × 生命週期（EOL／EOS）× 對比 × 市場版圖
 - `software.html` — 企業軟件：最新消息 × 規格 × 生命週期 × 5+5 版本與授權 × 市場版圖
-- `black-friday.html` — 2026 Black Friday：香港格價對比 × 跨區價差 × 值得買建議
 
 網址：https://borisleework-dashboard.github.io/sesame-dashboard/
 

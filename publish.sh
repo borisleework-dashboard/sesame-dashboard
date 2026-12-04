@@ -48,7 +48,7 @@ git add -A
 if git diff --cached --quiet; then
   echo "冇變動，無需 commit。"
 else
-  git commit -q -m "Update dashboards ($(date '+%Y-%m-%d %H:%M HKT'))"
+  git commit -q -m "Update dashboards ($(TZ=Asia/Hong_Kong date '+%Y-%m-%d %H:%M HKT'))"
 fi
 git push -u origin main
 echo "已推送：$(git remote get-url origin)"
