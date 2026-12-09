@@ -1132,6 +1132,12 @@ button.g-stat.clickable.active {
 .cmp-table thead th.vcol.is-red { background:rgba(127,29,29,.5); border-bottom:2px solid #dc2626; }
 .cmp-col-name .red-flag, .cmp-table thead th.vcol .red-flag { font-size:9px; padding:0 5px; margin-left:5px; }
 
+/* 2026-12-09：產品詳情「最新 3 次嚴重事件」可點擊跳轉＋目標卡高亮 */
+.sec-recent li[data-act] { cursor:pointer; }
+.sec-recent li[data-act]:hover { background:rgba(37,99,235,.22); border-color:#3b82f6; }
+.sec-recent li[data-act]:focus-visible { outline:2px solid #3b82f6; outline-offset:1px; }
+.sec-card.sec-focus { outline:3px solid #2563eb; outline-offset:2px; box-shadow:0 0 0 6px rgba(37,99,235,.16); }
+
 </style>
 </head>
 <body>
@@ -1876,7 +1882,7 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
     gartnerCat: 'all',
     cmpQuery: '',
     /* 資安分頁（第 6 個）與產品紅燈篩選 */
-    sec: { q: '', severity: 'all', status: 'all', vendor: 'all', quick: 'all' },
+    sec: { q: '', severity: 'all', status: 'all', vendor: 'all', quick: 'all', focus: '' },
     redOnly: false,
     life: { category: 'All', status: 'all', vendor: 'all', q: '', preset: 'all' },
     category: 'All',
@@ -3007,6 +3013,7 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
 
   function secMatches(e) {
     var s = state.sec;
+    if (s.focus && e.id !== s.focus) { return false; }
     if (!secQuickMatch(e, s.quick)) { return false; }
     if (s.severity !== 'all' && e.severity !== s.severity) { return false; }
     if (s.status !== 'all' && e.status !== s.status) { return false; }
@@ -3200,6 +3207,9 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
     setHTML('secList', h.join(''));
 
     var meta = '<div class="count">顯示 <b>' + list.length + '</b> / ' + SEC_EVENTS.length + ' 項資安事件</div>';
+    if (state.sec.focus) {
+      meta += '<div class="note" style="color:#93c5fd">🎯 只顯示指定公告 <button class="btn sm" style="margin-left:6px" data-act="secreset">顯示全部事件</button></div>';
+    }
     meta += '<div class="note">' + (state.sec.quick === 'all' ? '全部事件' : esc(secQuickLabel(state.sec.quick))) +
       (state.sec.severity !== 'all' ? ' · 嚴重程度：' + esc(SEC_SEV_ZH[state.sec.severity]) : '') +
       (state.sec.status !== 'all' ? ' · 狀態：' + esc(SEC_STATUS_ZH[state.sec.status]) : '') +
@@ -3228,10 +3238,34 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
     state.sec.severity = 'all';
     state.sec.status = 'all';
     state.sec.vendor = 'all';
+    state.sec.focus = '';
+    closeModal();
     setTab('security');
     renderSecurity();
     var panel = byId('panel-security');
     if (panel && panel.scrollIntoView) { try { panel.scrollIntoView(); } catch (e) { } }
+  }
+
+  /* 由「最新 3 次嚴重事件」逐筆跳轉：只顯示該宗公告＋高亮該卡 */
+  function secJumpToEvent(id) {
+    var ev = null;
+    for (var i = 0; i < SEC_EVENTS.length; i++) { if (SEC_EVENTS[i].id === id) { ev = SEC_EVENTS[i]; break; } }
+    state.sec.q = '';
+    state.sec.quick = 'all';
+    state.sec.severity = 'all';
+    state.sec.status = 'all';
+    state.sec.vendor = 'all';
+    state.sec.focus = id || '';
+    closeModal();
+    setTab('security');
+    renderSecurity();
+    var el = byId(id);
+    if (el) {
+      if (el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (e) { try { el.scrollIntoView(); } catch (e2) { } } }
+      if (el.classList) { el.classList.add('sec-focus'); }
+      setTimeout(function () { if (el.classList) { el.classList.remove('sec-focus'); } }, 3200);
+    }
+    if (ev) { toast('已開啟 ' + ev.advisory_id); }
   }
 
   /* 產品紅燈們：表格列、卡片、生命週期、對比的共用標籤 */
@@ -3247,7 +3281,7 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
     var h = ['<ul class="sec-recent">'];
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
-      h.push('<li class="sev-' + esc(e.severity) + '"><span class="sev-dot"></span>' +
+      h.push('<li class="sev-' + esc(e.severity) + '" data-act="secevent" data-val="' + esc(e.id) + '" role="button" tabindex="0" title="在資安事件分頁開啟此公告"><span class="sev-dot"></span>' +
         '<span class="sr-date">' + esc(e.date) + '</span>' +
         '<span class="sr-sev">' + esc(SEC_SEV_EN[e.severity] || e.severity) + '</span>' +
         '<span class="sr-title">' + esc(e.advisory_id) + '</span>' +
@@ -4619,6 +4653,7 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
   }
 
   function closeModal(id) {
+    id = id || 'modal';
     var el = byId(id);
     if (el) { el.hidden = true; }
     if (document.body && document.body.style) { document.body.style.overflow = ''; }
@@ -5735,8 +5770,9 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
     else if (act === 'secstat') { setSecQuick(val); }
     else if (act === 'secsev') { state.sec.severity = val; renderSecurity(); }
     else if (act === 'secstatus') { state.sec.status = val; renderSecurity(); }
-    else if (act === 'secreset') { state.sec = { q: '', severity: 'all', status: 'all', vendor: 'all', quick: 'all' }; renderSecurity(); }
+    else if (act === 'secreset') { state.sec = { q: '', severity: 'all', status: 'all', vendor: 'all', quick: 'all', focus: '' }; renderSecurity(); }
     else if (act === 'secjump') { secJumpToProduct(val); }
+    else if (act === 'secevent') { secJumpToEvent(val); }
     else if (act === 'lifepreset') { applyLifePreset(val); }
     else if (act === 'showalerts') { showLifeAlerts(); }
     else if (act === 'togglegrp') { toggleGroup(val); }

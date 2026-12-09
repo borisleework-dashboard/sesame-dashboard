@@ -1151,6 +1151,12 @@ article.p-card.red-alert h4{color:#ffd7dc}
   .sec-summary{font-size:12px}
 }
 
+/* 2026-12-09：產品詳情「最新 3 次嚴重事件」可點擊跳轉＋目標卡高亮 */
+.red-sec-item[data-act]{cursor:pointer}
+.red-sec-item[data-act]:hover{background:rgba(37,99,235,.20);border-color:#3b82f6}
+.red-sec-item[data-act]:focus-visible{outline:2px solid #3b82f6;outline-offset:1px}
+.sec-card.sec-focus{outline:3px solid #2563eb;outline-offset:3px;box-shadow:0 0 0 6px rgba(37,99,235,.16)}
+
 </style>
 </head>
 <body>
@@ -1843,6 +1849,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     vendor: 'All',
     product: '',
     query: '',
+    focus: '',
     parsed: { groups: [], empty: true },
     open: {}
   };
@@ -4749,7 +4756,9 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     else if (act === 'secreset') { resetSec(); }
     else if (act === 'secqclear') { setSecQuery(''); }
     else if (act === 'secprodclear') { sec.product = ''; renderSecurity(); }
+    else if (act === 'secfocusclear') { sec.focus = ''; renderSecurity(); }
     else if (act === 'secopen') { openSecurityFor(PRODUCTS[parseInt(val, 10)]); }
+    else if (act === 'secevent') { openSecurityEvent(val); }
   }
 
   function quickTag(key) {
@@ -5048,6 +5057,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
       if (!secMatchStat(e)) { continue; }
       if (sec.severity !== 'All' && e.severity !== sec.severity) { continue; }
       if (sec.status !== 'All' && e.status !== sec.status) { continue; }
+      if (sec.focus && e.id !== sec.focus) { continue; }
       if (sec.product && e.products.indexOf(sec.product) < 0) { continue; }
       if (sec.vendor !== 'All' && eventVendors(e).indexOf(sec.vendor) < 0) { continue; }
       if (!secQueryMatch(e)) { continue; }
@@ -5155,6 +5165,11 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     if (sec.severity !== 'All') { af.push('<button class="chip" data-act="secsev" data-val="All">' + esc(SEC_SEV_LABEL[sec.severity]) + ' ✕</button>'); }
     if (sec.status !== 'All') { af.push('<button class="chip" data-act="secstatus" data-val="All">' + esc(SEC_STATUS_LABEL[sec.status]) + ' ✕</button>'); }
     if (sec.vendor !== 'All') { af.push('<button class="chip" data-act="secvendor" data-val="All">' + esc(sec.vendor) + ' ✕</button>'); }
+    if (sec.focus) {
+      var fe = null;
+      for (var fi = 0; fi < SECEV.length; fi++) { if (SECEV[fi].id === sec.focus) { fe = SECEV[fi]; break; } }
+      af.push('<button class="chip" data-act="secfocusclear">只顯示公告：' + esc(fe ? fe.advisory_id : sec.focus) + ' ✕</button>');
+    }
     if (sec.product && REPORT_BY_PID[sec.product]) {
       var pp = REPORT_BY_PID[sec.product];
       af.push('<button class="chip" data-act="secprodclear">只顯示家族：' + esc(pp.product) + ' ✕</button>');
@@ -5281,7 +5296,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
       h.push('<div class="red-sec-list">');
       for (var i = 0; i < rec.length; i++) {
         var e = rec[i];
-        h.push('<div class="red-sec-item sev-' + sevClass(e.severity) + '">' + sevBadge(e.severity) +
+        h.push('<div class="red-sec-item sev-' + sevClass(e.severity) + '" data-act="secevent" data-val="' + esc(e.id) + '" role="button" tabindex="0" title="在資安事件分頁開啟此公告">' + sevBadge(e.severity) +
           '<b>' + esc(e.advisory_id) + '</b>' +
           '<span>' + esc(trim(e.title, 96)) + '</span>' +
           '<span class="red-sec-meta">發現 ' + esc(e.first_seen) + ' · ' +
@@ -5310,6 +5325,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     sec.vendor = 'All';
     sec.product = '';
     sec.query = '';
+    sec.focus = '';
     renderSecurity();
   }
   function openSecurityFor(p) {
@@ -5317,12 +5333,36 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     sec.severity = 'All';
     sec.status = 'All';
     sec.vendor = 'All';
+    sec.focus = '';
     sec.product = p ? p.id : '';
     sec.query = '';
     closeModal();
     setTab('security');
     renderSecurity();
     if (p) { toast('已篩選 ' + p.product + ' 的資安事件'); }
+  }
+
+  /* 由「最新 3 次嚴重事件」逐筆跳轉：只顯示該宗公告＋高亮該卡 */
+  function openSecurityEvent(id) {
+    var ev = null;
+    for (var i = 0; i < SECEV.length; i++) { if (SECEV[i].id === id) { ev = SECEV[i]; break; } }
+    sec.stat = 'all';
+    sec.severity = 'All';
+    sec.status = 'All';
+    sec.vendor = 'All';
+    sec.product = '';
+    sec.query = '';
+    sec.focus = id || '';
+    closeModal();
+    setTab('security');
+    renderSecurity();
+    var el = document.querySelector('[data-sec="' + id + '"]');
+    if (el) {
+      if (el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (e) { try { el.scrollIntoView(); } catch (e2) { } } }
+      if (el.classList) { el.classList.add('sec-focus'); }
+      setTimeout(function () { if (el.classList) { el.classList.remove('sec-focus'); } }, 3200);
+    }
+    if (ev) { toast('已開啟 ' + ev.advisory_id); }
   }
   function setRedOnly(on) {
     state.redOnly = !!on;
