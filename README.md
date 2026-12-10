@@ -3,9 +3,9 @@
 兩個自帶資料、無外部依賴的單頁 Dashboard，加上一個 4-Tab 新聞中心首頁，透過 GitHub Pages 發佈：
 
 - `index.html` — **Sesame Dashboard · 新聞中心**（由 `build_hub.py` 產生，勿手改）
-  - 🏠 主頁：全局搜尋（產品／CVE／KB／CISA KEV／EOL／新聞）＋ 資安・EOL/EOS・業界新聞三欄速覽 ＋ 雙 Dashboard 入口
-  - 🛡️ 資安中心：硬件庫 64 ＋ 軟件庫 43 ＋ 庫外補充，嚴重度分色、CVE／KB／KEV 標記、完整時間線
-  - ⏳ EOL / EOS：硬件 440 款與軟件 131 家族的已 EOL／EOS Announced／90 日內到期
+  - 🏠 主頁：全局搜尋（產品／CVE／KB／CISA KEV／EOL／新聞）＋ 1日／1星期／1個月 時間範圍切換 ＋ 可摺疊三欄速覽（資安・EOL/EOS・業界新聞）＋ 雙 Dashboard 入口；頂部只有更新時間與「🔄 檢查更新」
+  - 🛡️ 資安中心：硬件庫 68 ＋ 軟件庫 45 ＋ 庫外補充 20；紅／黃／綠燈（7 日內高風險，可點燈篩選）、嚴重度分色、CVE／KB／KEV 標記、完整時間線
+  - ⏳ EOL / EOS：硬件 440 款與軟件 131 家族的已 EOL／EOS Announced／90 日內到期（105 項）
   - 📰 業界新聞：併購 M&A／授權與定價／品牌與策略／重大發布
 - `hardware.html` — 企業 IT 硬件：最新消息 × 規格 × 生命週期（EOL／EOS）× 對比 × 市場版圖
 - `software.html` — 企業軟件：最新消息 × 規格 × 生命週期 × 5+5 版本與授權 × 市場版圖

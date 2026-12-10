@@ -268,11 +268,53 @@ def _norm_source(raw, fallback_url=""):
 
 
 def _event_latest(ev):
+    """最新一則「已發生」嘅事件／更新日期（只計 <= TODAY）。
+
+    timeline 會同時載住未來嘅期限（例如 CISA KEV BOD 修補限期 2026-12-23），
+    呢啲未來日期唔可以當成最新更新日，否則事件會排到未來、蓋過今日嘅更新。
+    未來日期仍然保留喺 timeline（顯示作限期），只係唔參與 latest。
+    若全部日期都喺未來，退回最早嘅日期，唔會回傳空值。
+    """
     dates = [_parse_date(t.get("date")) for t in ev.get("timeline") or []]
     dates += [_parse_date(ev.get("last_update")), _parse_date(ev.get("patch_date")),
               _parse_date(ev.get("first_seen"))]
     dates = [d for d in dates if d]
-    return max(dates) if dates else None
+    if not dates:
+        return None
+    past = [d for d in dates if d <= TODAY]
+    return max(past) if past else min(dates)
+
+
+# 已修補／不適用嘅狀態：唔再算「未修補高危」
+FIXED_STATES = ("patched", "mitigated", "not_affected")
+LIGHT_DAYS = 7
+
+
+def _event_light(ev, latest):
+    """紅／黃／綠燈：以 TODAY 計，7 日內嘅高風險事件。
+
+    red    = 7 日內有更新，而且「不會解決」，或者 Critical／CISA KEV 而仍未修補。
+    yellow = 7 日內有更新、屬 Critical／High／KEV 而唔係 red（例如已修補，或 High 未修）。
+    green  = 其餘（7 日內無更新，或 7 日內只有 Medium／Low／Info）。
+    """
+    if latest is None:
+        return "green"
+    age = (TODAY - latest).days
+    if age < 0 or age > LIGHT_DAYS:
+        return "green"
+    status = (ev.get("status") or "").strip().lower()
+    sev = (ev.get("severity") or "").strip().lower()
+    kev = bool(ev.get("kev"))
+    high = sev in ("critical", "high") or kev
+    if status == "wont_fix":
+        return "red"
+    if not high:
+        return "green"
+    patched = (ev.get("patched") or "").strip()
+    fixed = status in FIXED_STATES or (not status and bool(patched))
+    if sev == "critical" or kev:
+        return "green" if fixed else "red"
+    return "yellow"
 
 
 def _patch_label(status, patch_date):
@@ -505,7 +547,7 @@ def load_external_events(extra):
             "cvss": e.get("cvss"),
             "severity": sev,
             "kev": bool(e.get("exploited_kev") or e.get("kev")),
-            "kev_due": str(e.get("kev_due") or ""),
+            "kev_due": str(e.get("kev_due") or e.get("due_date") or ""),
             "status": status,
             "status_label": str(e.get("status_label") or STATUS_LABEL.get(status, status)),
             "patch_label": str(e.get("patch_label")
@@ -774,6 +816,7 @@ def build_payload():
         latest = _event_latest(ev)
         ev["latest"] = latest.isoformat() if latest else ""
         ev["recent"] = bool(latest and latest >= RECENT_FROM)
+        ev["light"] = _event_light(ev, latest)
 
     industry = load_industry_news(hw_news, sw_news, extra,
                                    {f["id"]: (f["vendor"], f["product"]) for f in families})
@@ -810,6 +853,12 @@ def build_payload():
                 "news": len([n for n in industry if n["src"] == "ext"])},
         "security_total": len(security),
         "security_recent": len(sec_recent),
+        "light_days": LIGHT_DAYS,
+        "lights": {
+            "red": len([e for e in security if e["light"] == "red"]),
+            "yellow": len([e for e in security if e["light"] == "yellow"]),
+            "green": len([e for e in security if e["light"] == "green"]),
+        },
         "industry_total": len(industry),
         "eol_total": len(eol_rows),
         "eol_hw": len([r for r in eol_rows if r["src"] == "hw"]),
@@ -873,10 +922,19 @@ header.top{padding:22px 0 12px}
   background:linear-gradient(140deg,#dbe7ff,#eef3ff);border:1px solid #cfdcf5;font-size:22px;flex:0 0 auto}
 .brand h1{font-size:19px;margin:0;line-height:1.25;letter-spacing:.2px}
 .brand .sub{color:var(--muted);font-size:12.5px;margin:2px 0 0}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);
-  border-radius:999px;padding:3px 10px;font-size:12px;color:var(--ink2);white-space:nowrap}
-.chip b{color:var(--ink);font-weight:650}
+/* header status line：只有更新時間＋手動檢查 */
+.topline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stamp{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.stamp b{color:var(--ink);font-family:var(--mono);font-size:11.5px;font-weight:600}
+.chkbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;
+  border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:650;color:var(--ink2);
+  box-shadow:var(--shadow)}
+.chkbtn:hover{border-color:#b9cbf5;color:var(--blue)}
+.chkbtn[disabled]{opacity:.6;cursor:default}
+.chkmsg{flex-basis:100%;font-size:12px;color:var(--ink2);background:#f7f9fc;border:1px solid var(--line2);
+  border-radius:8px;padding:6px 10px;line-height:1.5;margin-top:2px}
+.chkmsg.ok{background:var(--green-soft);border-color:#c8e9d8;color:var(--green)}
+.chkmsg.warn{background:var(--amber-soft);border-color:#f3e0b8;color:var(--amber)}
 
 /* tabs */
 nav.tabs{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:9px 0 8px;
@@ -901,19 +959,29 @@ section.tab.on{display:block}
   nav.tabs{gap:5px}
   nav.tabs button{padding:6px 8px;font-size:12px;gap:4px}
   nav.tabs button .cnt{display:none}
-  .chip{font-size:11.5px;padding:2px 8px}
   header.top{padding:16px 0 8px}
+  .lightbtn .s{display:none}
 }
 
 /* generic panel / card */
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   box-shadow:var(--shadow);overflow:hidden}
-.panel-h{display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.panel-h{display:flex;align-items:center;gap:9px;padding:13px 15px;border-bottom:1px solid var(--line2);flex-wrap:wrap;
+  cursor:pointer;-webkit-user-select:none;user-select:none}
+.panel-h:hover h2{color:var(--blue)}
+.panel-h:focus-visible{outline:2px solid #8aa8e8;outline-offset:-2px}
 .panel-h h2{font-size:14.5px;margin:0;font-weight:750}
 .panel-h .n{font-size:11.5px;color:var(--muted)}
 .panel-h .grow{flex:1}
+.panel-h .caret{margin-left:auto;color:var(--muted);font-size:11px;line-height:1}
 .panel-b{padding:4px 0}
 .panel-f{padding:10px 15px 13px;border-top:1px solid var(--line2)}
+.panel.closed .panel-h{border-bottom:0}
+.panel.closed .panel-b,.panel.closed .panel-f{display:none}
+.rowmore{padding:8px 15px;font-size:11.5px;color:var(--muted)}
+/* 時間範圍 segmented bar */
+.winbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 13px}
+.winlab{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.03em}
 .more{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;
   color:var(--blue);font-weight:650;font-size:13px}
 .more:hover{text-decoration:underline}
@@ -927,11 +995,6 @@ section.tab.on{display:block}
 .searchrow .mag{font-size:15px;color:var(--muted)}
 .searchrow input{flex:1;border:0;outline:0;background:transparent;font-size:14.5px;min-width:0;color:var(--ink)}
 .searchrow .clear{border:0;background:var(--slate-soft);border-radius:999px;padding:2px 8px;font-size:11.5px;color:var(--ink2)}
-.quick{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-.quick button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;
-  font-size:12.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
-.quick button.on{background:var(--blue-soft);border-color:#b9cbf5;color:var(--blue);font-weight:650}
-.quick .hint{font-size:11.5px;color:var(--muted);align-self:center}
 
 .results{margin-top:13px;border-top:1px solid var(--line2);padding-top:11px}
 .res-group{margin-bottom:12px}
@@ -980,6 +1043,26 @@ section.tab.on{display:block}
 .b-ok{background:var(--green-soft);color:var(--green);border-color:#c8e9d8}
 .b-warn{background:var(--amber-soft);color:var(--amber);border-color:#f3e0b8}
 .b-cat{background:#fff;color:var(--ink2);border-color:var(--line)}
+
+/* 紅／黃／綠燈 */
+.b-lt.red{background:var(--red-soft);color:var(--red);border-color:#f6cdc9}
+.b-lt.yellow{background:var(--amber-soft);color:var(--amber);border-color:#f3e0b8}
+.b-lt.green{background:var(--green-soft);color:var(--green);border-color:#c8e9d8}
+.lights{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:10px 12px;margin-bottom:12px}
+.lights .lab{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.03em}
+.lightbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;
+  border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.lightbtn .s{font-weight:500;font-size:11px;color:var(--muted)}
+.lightbtn .n{font-size:11.5px;font-weight:800;background:#f1f3f7;border-radius:999px;padding:0 7px}
+.lightbtn.red .n{background:var(--red-soft);color:var(--red)}
+.lightbtn.yellow .n{background:var(--amber-soft);color:var(--amber)}
+.lightbtn.green .n{background:var(--green-soft);color:var(--green)}
+.lightbtn.red.on{background:var(--red-soft);border-color:#f0b8b3;color:var(--red)}
+.lightbtn.yellow.on{background:var(--amber-soft);border-color:#f0d49a;color:var(--amber)}
+.lightbtn.green.on{background:var(--green-soft);border-color:#b9e2cb;color:var(--green)}
+.lights .clearhint{font-size:11px;color:var(--muted)}
 
 /* dashboard entry cards */
 .dash{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:18px}
@@ -1104,8 +1187,9 @@ JS = r"""
 (function () {
   var D = DATA, M = D.meta;
   var S = {tab:'home', hubQ:'', hubChip:'', secQ:'', secSrc:'all', secSev:'all',
-           secKev:false, secWont:false, secOpen:{}, eolQ:'', eolSrc:'all', eolStatus:'all',
-           eolOpen:{}, newsQ:'', newsCat:'all', newsOpen:{}, hubLimit:6,
+           secKev:false, secWont:false, secLight:'', secOpen:{}, eolQ:'', eolSrc:'all',
+           eolStatus:'all', eolOpen:{}, newsQ:'', newsCat:'all', newsOpen:{}, hubLimit:6,
+           homeWin:'7d', homeOpen:{sec:true, eol:true, news:true},
            rendered:{home:true}};
 
   /* ---------------- helpers ---------------- */
@@ -1290,53 +1374,128 @@ JS = r"""
 
   /* ---------------- home columns ---------------- */
   var SEC_BY_ID = {}, EOL_BY_ID = {}, NEWS_BY_ID = {};
+  var WIN_DEF = {'1d':{w:1, label:'1 日'}, '7d':{w:7, label:'7 日'}, '30d':{w:30, label:'30 日'}};
+  var SEV_RANK = {critical:0, high:1, medium:2, low:3, info:4};
+  var LIGHT_RANK = {red:0, yellow:1, green:2};
+  var HOME_LIMIT = 12;
+
+  function winCfg(){ return WIN_DEF[S.homeWin] || WIN_DEF['7d']; }
+  function withinWin(dateStr, w){
+    var d = daysFrom(dateStr);
+    return d !== null && Math.abs(d) <= w;
+  }
+  function lightBadge(l){
+    var t = {red:'🔴 紅燈', yellow:'🟡 黃燈', green:'🟢 綠燈'}[l];
+    return t ? '<span class="b b-lt ' + l + '">' + t + '</span>' : '';
+  }
+  function homeSecRows(w){
+    var list = D.security.filter(function(e){ return withinWin(e.latest, w); });
+    list.sort(function(a, b){
+      var la = LIGHT_RANK[a.light] === undefined ? 3 : LIGHT_RANK[a.light];
+      var lb = LIGHT_RANK[b.light] === undefined ? 3 : LIGHT_RANK[b.light];
+      if(la !== lb){ return la - lb; }
+      if(a.kev !== b.kev){ return a.kev ? -1 : 1; }
+      var sa = SEV_RANK[a.severity] === undefined ? 9 : SEV_RANK[a.severity];
+      var sb = SEV_RANK[b.severity] === undefined ? 9 : SEV_RANK[b.severity];
+      if(sa !== sb){ return sa - sb; }
+      return String(a.latest) < String(b.latest) ? 1 : (String(a.latest) > String(b.latest) ? -1 : 0);
+    });
+    return list;
+  }
+  function homeEolRows(w){
+    var out = [];
+    D.eol.forEach(function(r){
+      var best = null;
+      function consider(d){
+        if(d === null || d === undefined){ return; }
+        if(Math.abs(d) > w){ return; }
+        if(best === null || Math.abs(d) < Math.abs(best)){ best = d; }
+      }
+      consider(daysFrom(r.eos_iso));
+      consider(daysFrom(r.eol_iso));
+      consider((r.days === null || r.days === undefined) ? null : r.days);
+      if(best !== null){ out.push({r:r, k:best}); }
+    });
+    out.sort(function(a, b){
+      var fa = a.k < 0 ? 1 : 0, fb = b.k < 0 ? 1 : 0;   // 未來到期排先，再按距今日遠近
+      if(fa !== fb){ return fa - fb; }
+      if(Math.abs(a.k) !== Math.abs(b.k)){ return Math.abs(a.k) - Math.abs(b.k); }
+      return String(a.r.name) < String(b.r.name) ? -1 : 1;
+    });
+    return out.map(function(x){ return x.r; });
+  }
+  function homeNewsRows(w){
+    return D.industry.filter(function(n){ return withinWin(n.date, w); })
+      .sort(function(a, b){ return String(a.date) < String(b.date) ? 1 : -1; });
+  }
   function renderHome(){
-    var i, e;
-    var secEl = [], newsEl = [];
+    var i;
+    var cfg = winCfg(), w = cfg.w, lab = cfg.label;
+
+    ['sec','eol','news'].forEach(function(k){
+      var p = $('panel-' + k);
+      if(p){ p.className = 'panel' + (S.homeOpen[k] ? '' : ' closed'); }
+      var h = $('panelh-' + k);
+      if(h){ h.setAttribute('aria-expanded', S.homeOpen[k] ? 'true' : 'false'); }
+      var c = $('caret-' + k);
+      if(c){ c.textContent = S.homeOpen[k] ? '▾' : '▸'; }
+    });
+    setSecSeg('homeWin', S.homeWin);
+
     for(i = 0; i < D.security.length; i++){ SEC_BY_ID[D.security[i].id] = D.security[i]; }
     for(i = 0; i < D.eol.length; i++){ EOL_BY_ID[D.eol[i].id] = D.eol[i]; }
     for(i = 0; i < D.industry.length; i++){ NEWS_BY_ID[D.industry[i].id] = D.industry[i]; }
 
-    D.home.sec.forEach(function(id){
-      e = SEC_BY_ID[id];
-      if(!e){ return; }
-      secEl.push('<button class="row" data-act="open-sec" data-id="' + esc(e.id) + '">' +
-        '<div class="l1">' + sevBadge(e.severity) + (e.kev ? '<span class="b b-kev">KEV</span>' : '') +
-        '<span class="mono">' + esc(e.latest) + '</span>' +
-        '<span class="b b-st">' + esc(e.status_label) + '</span></div>' +
-        '<div class="l2">' + esc(e.title) + '</div>' +
-        '<div class="l3"><span>' + esc(e.adv) + '</span><span>' + esc(SRC_LABEL(e.src)) + '</span>' +
-        (e.cves.length && e.cves[0] !== e.adv ? '<span>' + esc(e.cves[0]) + (e.cves.length > 1 ? ' +' + (e.cves.length - 1) : '') + '</span>' : '') +
-        (tlLast(e) ? '<span>最新：' + esc(tlLast(e)) + '</span>' : '') +
-        '</div></button>');
+    // 資安：先按燈號（紅→黃→綠），再 KEV、嚴重度、日期新→舊
+    var secList = homeSecRows(w);
+    var secEl = secList.slice(0, HOME_LIMIT).map(function(x){
+      return '<button class="row" data-act="open-sec" data-id="' + esc(x.id) + '">' +
+        '<div class="l1">' + lightBadge(x.light) + sevBadge(x.severity) +
+        (x.kev ? '<span class="b b-kev">KEV</span>' : '') +
+        '<span class="mono">' + esc(x.latest) + '</span>' +
+        '<span class="b b-st">' + esc(x.status_label) + '</span></div>' +
+        '<div class="l2">' + esc(x.title) + '</div>' +
+        '<div class="l3"><span>' + esc(x.adv) + '</span><span>' + esc(SRC_LABEL(x.src)) + '</span>' +
+        (x.cves.length && x.cves[0] !== x.adv ? '<span>' + esc(x.cves[0]) + (x.cves.length > 1 ? ' +' + (x.cves.length - 1) : '') + '</span>' : '') +
+        (tlLast(x) ? '<span>最新：' + esc(tlLast(x)) + '</span>' : '') +
+        '</div></button>';
     });
-    setHTML('homeSec', secEl.join('') || '<div class="res-empty" style="padding:12px 15px">近 30 日無新增資安事件。</div>');
+    if(secList.length > HOME_LIMIT){
+      secEl.push('<div class="rowmore">另有 ' + (secList.length - HOME_LIMIT) + ' 宗，按下方「查看全部資安事件」。</div>');
+    }
+    setHTML('homeSec', secEl.join('') || '<div class="res-empty" style="padding:12px 15px">近 ' + lab + '無更新嘅資安事件。</div>');
 
-    // 三類各取若干：已 EOL（3）→ 90 日內（3）→ 其餘 EOS（3）
-    var eolRows = pickHomeEol();
-    var eolEl = eolRows.map(function(r){
+    // EOL／EOS：eos／eol 日期（或生命週期事件日期）喺窗內
+    var eolRows = homeEolRows(w);
+    var eolEl = eolRows.slice(0, HOME_LIMIT).map(function(r){
+      var noDate = !r.eos && !r.eol;
       return '<button class="row" data-act="open-eol" data-id="' + esc(r.id) + '">' +
         '<div class="l1">' + flagBadge(r) + '<span>' + esc(r.icon) + ' ' + esc(r.cat) + '</span>' +
         '<span>' + esc(r.vendor) + '</span></div>' +
         '<div class="l2">' + esc(r.name) + '</div>' +
-        '<div class="l3">' + dateSummary(r) + '</div></button>';
+        '<div class="l3">' + (noDate ? '' : dateSummary(r)) +
+        (noDate && r.verified ? '<span>查證 <b class="mono">' + esc(r.verified) + '</b></span>' : '') + '</div></button>';
     });
-    setHTML('homeEol', eolEl.join('') || '<div class="res-empty" style="padding:12px 15px">暫無已公布嘅 EOL／EOS 項目。</div>');
+    if(eolRows.length > HOME_LIMIT){
+      eolEl.push('<div class="rowmore">另有 ' + (eolRows.length - HOME_LIMIT) + ' 項，按下方「查看全部 EOL／EOS」。</div>');
+    }
+    setHTML('homeEol', eolEl.join('') || '<div class="res-empty" style="padding:12px 15px">近 ' + lab + '無到期或新增 EOL／EOS 項目</div>');
 
-    var newsRows = D.industry.filter(function(n){
-      var t = parseDate(n.date); return t !== null && t >= parseDate(M.recent_from);
-    }).slice(0, 9);
-    var newsEl = newsRows.map(function(n){
+    var newsRows = homeNewsRows(w);
+    var newsEl = newsRows.slice(0, HOME_LIMIT).map(function(n){
       return '<button class="row" data-act="open-news" data-id="' + esc(n.id) + '">' +
         '<div class="l1">' + catBadge(n.cat) + '<span class="mono">' + esc(n.date) + '</span></div>' +
         '<div class="l2">' + esc(n.title) + '</div>' +
         '<div class="l3"><span>' + esc(vendorLine(n)) + '</span><span>' + esc(SRC_LABEL(n.src)) + '</span></div></button>';
     });
-    setHTML('homeNews', newsEl.join('') || '<div class="res-empty" style="padding:12px 15px">近 30 日無業界新聞。</div>');
+    if(newsRows.length > HOME_LIMIT){
+      newsEl.push('<div class="rowmore">另有 ' + (newsRows.length - HOME_LIMIT) + ' 則，按下方「查看全部業界新聞」。</div>');
+    }
+    setHTML('homeNews', newsEl.join('') || '<div class="res-empty" style="padding:12px 15px">近 ' + lab + '無業界新聞。</div>');
 
-    setText('homeSecN', M.security_recent + ' 宗近 30 日有更新');
-    setText('homeEolN', M.eol_near + ' 項 90 日內到期');
-    setText('homeNewsN', newsRows.length + ' 則近 30 日');
+    setText('homeSecN', secList.length + ' 宗 · ' + lab + '內');
+    setText('homeEolN', eolRows.length + ' 項 · ' + lab + '內');
+    setText('homeNewsN', newsRows.length + ' 則 · ' + lab + '內');
     setText('cntSec', M.security_total);
     setText('cntEol', M.eol_total);
     setText('cntNews', M.industry_total);
@@ -1351,22 +1510,21 @@ JS = r"""
     });
     setHTML('dashCards', cards.join(''));
   }
-  function pickHomeEol(){
-    function byDays(a, b){
-      var ka = a.days === null ? 1e9 : a.days, kb = b.days === null ? 1e9 : b.days;
-      return ka - kb;
-    }
-    var eol = D.eol.filter(function(r){ return r.flags.indexOf('EOL') >= 0 && r.flags.indexOf('NEAR90') < 0; }).slice(0, 3);
-    var near = D.eol.filter(function(r){ return r.flags.indexOf('NEAR90') >= 0 && eol.indexOf(r) < 0; }).sort(byDays).slice(0, 3);
-    var rest = D.eol.filter(function(r){ return eol.indexOf(r) < 0 && near.indexOf(r) < 0; }).sort(byDays)
-      .slice(0, 9 - eol.length - near.length);
-    return eol.concat(near, rest);
+  function togglePanel(name){
+    if(!S.homeOpen.hasOwnProperty(name)){ return; }
+    S.homeOpen[name] = !S.homeOpen[name];
+    renderHome();
   }
   function tlLast(e){
     var tl = e.timeline || [];
     if(!tl.length){ return ''; }
-    var x = tl[tl.length - 1];
-    return [x.date, x.event].filter(Boolean).join(' · ');
+    var pick = null;
+    for(var i = 0; i < tl.length; i++){
+      var d = daysFrom(tl[i].date);
+      if(d !== null && d <= 0){ pick = tl[i]; }   // 未來嘅限期唔算「最新動態」
+    }
+    if(!pick){ pick = tl[tl.length - 1]; }
+    return [pick.date, pick.event].filter(Boolean).join(' · ');
   }
   function SRC_LABEL(s){ return M.src_labels[s] || s; }
   function vendorLine(n){
@@ -1398,11 +1556,12 @@ JS = r"""
   }
 
   /* ---------------- security tab ---------------- */
-  function secFiltered(ignoreSev){
+  function secFiltered(ignoreSev, ignoreLight){
     var toks = tokens(S.secQ);
     return D.security.filter(function(e){
       if(S.secSrc !== 'all' && e.src !== S.secSrc){ return false; }
       if(!ignoreSev && S.secSev !== 'all' && e.severity !== S.secSev){ return false; }
+      if(!ignoreLight && S.secLight && e.light !== S.secLight){ return false; }
       if(S.secKev && !e.kev){ return false; }
       if(S.secWont && e.status !== 'wont_fix'){ return false; }
       if(toks.length){
@@ -1438,7 +1597,7 @@ JS = r"""
       return '<article class="ev sev-' + esc(e.severity) + open + '" id="ev-' + esc(e.id) + '">' +
         '<button class="ev-h" data-act="ev" data-id="' + esc(e.id) + '">' +
           '<div class="l1"><span class="caret">' + (open ? '▾' : '▸') + '</span>' +
-            sevBadge(e.severity) + srcBadge(e.src) +
+            lightBadge(e.light) + sevBadge(e.severity) + srcBadge(e.src) +
             (e.adv ? '<span class="b b-adv">' + esc(e.adv) + '</span>' : '') +
             (e.kev ? '<span class="b b-kev">KEV</span>' : '') +
             '<span class="b b-st">' + esc(e.status_label) + '</span>' +
@@ -1472,6 +1631,17 @@ JS = r"""
     setText('secSrcN_hw', D.meta.hw.security);
     setText('secSrcN_sw', D.meta.sw.security);
     setText('secSrcN_ext', D.meta.ext.security);
+
+    // 紅／黃／綠燈：數字跟隨其他篩選（來源、搜尋、KEV…），但不受燈號本身影響
+    var lc = {red:0, yellow:0, green:0};
+    secFiltered(true, true).forEach(function(e){ if(lc[e.light] !== undefined){ lc[e.light]++; } });
+    ['red','yellow','green'].forEach(function(k){
+      setText('lightN_' + k, lc[k]);
+      var b = $('lightBtn_' + k);
+      if(b){ b.className = 'lightbtn ' + k + (S.secLight === k ? ' on' : ''); }
+    });
+    var hint = $('lightHint');
+    if(hint){ hint.hidden = !S.secLight; }
   }
 
   /* ---------------- eol tab ---------------- */
@@ -1615,7 +1785,7 @@ JS = r"""
     S.secQ = ''; S.secSrc = 'all';
     $('secQ').value = '';
     setSecSeg('secSrc', 'all'); setSecSeg('secSev', 'all');
-    S.secKev = false; S.secWont = false;
+    S.secKev = false; S.secWont = false; S.secLight = '';
     $('secKev').checked = false; $('secWont').checked = false;
     S.secOpen[id] = true;
     renderSec();
@@ -1662,6 +1832,58 @@ JS = r"""
     }
   }
 
+  /* ---------------- 手動檢查更新 ---------------- */
+  var chkTimer = null;
+  function chkSay(text, kind){
+    var el = $('chkMsg');
+    if(!el){ return; }
+    el.textContent = text;
+    el.className = 'chkmsg' + (kind ? ' ' + kind : '');
+    el.hidden = false;
+    if(chkTimer){ clearTimeout(chkTimer); }
+    chkTimer = setTimeout(function(){ el.hidden = true; }, 14000);
+  }
+  function builtStamp(txt){
+    var m = /data-built="([^"]+)"/.exec(txt || '');
+    if(!m){ m = /頁面產生時間：([^｜<\n]+)/.exec(txt || ''); }
+    return m ? m[1].replace(/\s+/g, ' ').trim() : '';
+  }
+  function checkUpdate(){
+    var btn = $('chkBtn');
+    var label = btn ? btn.textContent : '';
+    if(btn){ btn.disabled = true; btn.textContent = '檢查中…'; }
+    var done = function(){
+      if(btn){ btn.disabled = false; btn.textContent = label || '🔄 檢查更新'; }
+    };
+    if(typeof fetch !== 'function'){
+      chkSay('此瀏覽器不支援自動檢查；現時版本 ' + M.built + '。', 'warn');
+      done();
+      return;
+    }
+    fetch(location.pathname + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ if(!r.ok){ throw new Error('HTTP ' + r.status); } return r.text(); })
+      .then(function(txt){
+        var built = builtStamp(txt);
+        if(!built){
+          chkSay('已是最新版本（' + M.built + '）；未能讀取線上版本時間戳。');
+        }else if(built > M.built){
+          chkSay('發現新版本（' + built + '），正在重新載入…', 'ok');
+          setTimeout(function(){
+            location.replace(location.pathname + '?t=' + Date.now() + (location.hash || ''));
+          }, 700);
+        }else if(built < M.built){
+          chkSay('你而家已經係最新（' + M.built + '）；線上版本較舊（' + built + '），可能仲喺部署中。');
+        }else{
+          chkSay('已是最新版本（' + M.built + '）；如需即時全量重掃，請在對話同 Sesame 講「更新 Dashboard」');
+        }
+        done();
+      })
+      .catch(function(){
+        chkSay('暫時連接唔到線上版本（現時 ' + M.built + '）；如需即時全量重掃，請在對話同 Sesame 講「更新 Dashboard」', 'warn');
+        done();
+      });
+  }
+
   /* ---------------- wiring ---------------- */
   function onAct(ev){
     var t = ev.target;
@@ -1701,6 +1923,12 @@ JS = r"""
       S.newsOpen[nid] = !S.newsOpen[nid];
       renderNews();
     }else if(a === 'close-modal'){ closeModal(); }
+    else if(a === 'panel'){ togglePanel(act.getAttribute('data-panel')); }
+    else if(a === 'light'){
+      var lv = act.getAttribute('data-val');
+      S.secLight = (S.secLight === lv) ? '' : lv;   // 再點同一盞燈＝取消篩選
+      renderSec();
+    }
     else if(a === 'expand-sec'){
       var open = act.getAttribute('data-open') === '1';
       D.security.forEach(function(e){ S.secOpen[e.id] = !open; });
@@ -1739,21 +1967,21 @@ JS = r"""
       S.hubQ = q.value;
       timer = setTimeout(runHub, 110);
     });
-    document.querySelectorAll('#hubQuick button').forEach(function(b){
-      b.addEventListener('click', function(){
-        var c = b.getAttribute('data-chip');
-        S.hubChip = (S.hubChip === c) ? '' : c;
-        document.querySelectorAll('#hubQuick button').forEach(function(x){ x.className = ''; });
-        if(S.hubChip){ b.className = 'on'; }
-        runHub();
-      });
-    });
     var clr = $('hubClear');
     if(clr){ clr.addEventListener('click', function(){
       S.hubQ = ''; S.hubChip = ''; q.value = '';
-      document.querySelectorAll('#hubQuick button').forEach(function(x){ x.className = ''; });
       runHub(); q.focus();
     }); }
+    // home time window
+    document.querySelectorAll('[data-seg="homeWin"] button').forEach(function(b){
+      b.addEventListener('click', function(){
+        S.homeWin = b.getAttribute('data-val');
+        renderHome();
+      });
+    });
+    // manual update check
+    var chk = $('chkBtn');
+    if(chk){ chk.addEventListener('click', checkUpdate); }
     // sec filters
     $('secQ').addEventListener('input', function(){ S.secQ = $('secQ').value; renderSec(); });
     document.querySelectorAll('[data-seg="secSrc"] button').forEach(function(b){
@@ -1783,6 +2011,13 @@ JS = r"""
     });
     document.addEventListener('keydown', function(ev){
       if(ev.key === 'Escape'){ closeModal(); }
+      // 鍵盤開合分類面板
+      var t = ev.target;
+      if((ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') && t && t.getAttribute
+         && t.getAttribute('data-act') === 'panel'){
+        ev.preventDefault();
+        togglePanel(t.getAttribute('data-panel'));
+      }
     });
 
     renderHome();
@@ -1805,14 +2040,6 @@ def render_html(payload):
     meta = payload["meta"]
     hw = meta["hw"]
     sw = meta["sw"]
-    head_chips = [
-        f'<span class="chip">硬件 <b>{hw["products"]}</b> 款</span>',
-        f'<span class="chip">軟件 <b>{sw["families"]}</b> 家族 · <b>{sw["versions"]:,}</b> 版本</span>',
-        f'<span class="chip">資安事件 <b>{meta["security_total"]}</b> 宗</span>',
-        f'<span class="chip">業界新聞 <b>{meta["industry_total"]}</b> 則</span>',
-        f'<span class="chip">EOL／EOS <b>{meta["eol_total"]}</b> 項</span>',
-        f'<span class="chip">更新 <b>{meta["built"]}</b></span>',
-    ]
 
     def seg(group, items, first_all=None, label=""):
         out = []
@@ -1867,7 +2094,7 @@ def render_html(payload):
 <title>Sesame Dashboard｜企業 IT 新聞中心</title>
 <style>{CSS}</style>
 </head>
-<body>
+<body data-built="{meta['built']}">
 <div class="wrap">
   <header class="top">
     <div class="brand">
@@ -1877,7 +2104,11 @@ def render_html(payload):
         <p class="sub">企業 IT 硬件 × 軟件 × 資安 × 生命週期 × 業界動態｜每日 08:30 自動更新</p>
       </div>
     </div>
-    <div class="chips">{''.join(head_chips)}</div>
+    <div class="topline">
+      <span class="stamp">更新 <b>{meta['built']}</b></span>
+      <button class="chkbtn" id="chkBtn" type="button">🔄 檢查更新</button>
+      <span class="chkmsg" id="chkMsg" role="status" aria-live="polite" hidden></span>
+    </div>
   </header>
 
   <nav class="tabs">
@@ -1896,30 +2127,34 @@ def render_html(payload):
                  placeholder="搜尋產品型號、廠商、CVE、KB、CISA KEV、EOL／EOS、業界新聞（多個關鍵字用空格分隔）">
           <button class="clear" id="hubClear" type="button">清除</button>
         </div>
-        <div class="quick" id="hubQuick">
-          <span class="hint">快捷：</span>
-          <button data-chip="kev">🚨 CISA KEV</button>
-          <button data-chip="kb">📄 KB</button>
-          <button data-chip="cve">🧬 CVE</button>
-          <button data-chip="eol">⏳ EOL</button>
-          <button data-chip="ma">🤝 併購</button>
-        </div>
         <div class="results" id="hubResults" hidden></div>
       </div>
 
+      <div class="winbar">
+        <span class="winlab">時間範圍</span>
+        <div class="seg" data-seg="homeWin">
+          <button data-val="1d">1日</button>
+          <button data-val="7d" class="on">1星期</button>
+          <button data-val="30d">1個月</button>
+        </div>
+      </div>
+
       <div class="cols3">
-        <section class="panel">
-          <div class="panel-h"><h2>🛡️ 資安中心</h2><span class="n" id="homeSecN"></span></div>
+        <section class="panel" id="panel-sec">
+          <div class="panel-h" id="panelh-sec" data-act="panel" data-panel="sec" role="button" tabindex="0" aria-expanded="true" title="按此收合／展開">
+            <h2>🛡️ 資安中心</h2><span class="n" id="homeSecN"></span><span class="caret" id="caret-sec">▾</span></div>
           <div class="panel-b" id="homeSec"></div>
           <div class="panel-f"><button class="more" data-goto="sec">查看全部資安事件 →</button></div>
         </section>
-        <section class="panel">
-          <div class="panel-h"><h2>⏳ EOL / EOS</h2><span class="n" id="homeEolN"></span></div>
+        <section class="panel" id="panel-eol">
+          <div class="panel-h" id="panelh-eol" data-act="panel" data-panel="eol" role="button" tabindex="0" aria-expanded="true" title="按此收合／展開">
+            <h2>⏳ EOL / EOS</h2><span class="n" id="homeEolN"></span><span class="caret" id="caret-eol">▾</span></div>
           <div class="panel-b" id="homeEol"></div>
           <div class="panel-f"><button class="more" data-goto="eol">查看全部 EOL／EOS →</button></div>
         </section>
-        <section class="panel">
-          <div class="panel-h"><h2>📰 業界新聞</h2><span class="n" id="homeNewsN"></span></div>
+        <section class="panel" id="panel-news">
+          <div class="panel-h" id="panelh-news" data-act="panel" data-panel="news" role="button" tabindex="0" aria-expanded="true" title="按此收合／展開">
+            <h2>📰 業界新聞</h2><span class="n" id="homeNewsN"></span><span class="caret" id="caret-news">▾</span></div>
           <div class="panel-b" id="homeNews"></div>
           <div class="panel-f"><button class="more" data-goto="news">查看全部業界新聞 →</button></div>
         </section>
@@ -1929,6 +2164,13 @@ def render_html(payload):
     </section>
 
     <section id="tab-sec" class="tab">
+      <div class="lights" id="secLights">
+        <span class="lab">7 日內風險</span>
+        <button class="lightbtn red" id="lightBtn_red" data-act="light" data-val="red" type="button">🔴 紅燈<span class="s">7 日內未修補高危</span><span class="n" id="lightN_red">–</span></button>
+        <button class="lightbtn yellow" id="lightBtn_yellow" data-act="light" data-val="yellow" type="button">🟡 黃燈<span class="s">7 日內高風險／已修</span><span class="n" id="lightN_yellow">–</span></button>
+        <button class="lightbtn green" id="lightBtn_green" data-act="light" data-val="green" type="button">🟢 綠燈<span class="s">其餘／7 日內無高危</span><span class="n" id="lightN_green">–</span></button>
+        <span class="clearhint" id="lightHint" hidden>再點同一盞燈可取消篩選</span>
+      </div>
       <div class="toolbar">
         <div class="q"><span>🔍</span><input id="secQ" type="search" autocomplete="off" placeholder="搜尋事件標題、CVE、KB、廠商、產品…"></div>
         {sec_src_seg}
