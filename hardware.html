@@ -67,6 +67,12 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .topbar{border-bottom:1px solid var(--line);position:relative;background:linear-gradient(180deg,rgba(13,23,38,.9),rgba(8,13,22,.6))}
 .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--accent-2),transparent);opacity:.65}
 .head-inner{display:flex;flex-wrap:wrap;gap:16px 26px;align-items:flex-end;justify-content:space-between;padding:22px 0 18px}
+/* 由新聞中心（index.html）轉入時的返回鍵 */
+.backbar{flex:1 0 100%;display:flex;order:-1;margin:0 0 -4px}
+.back-hub{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(34,211,238,.45);
+  background:rgba(34,211,238,.10);color:#a5f3fc !important;border-radius:999px;padding:7px 15px;
+  font-size:13.5px;font-weight:750;text-decoration:none;line-height:1.2;transition:.15s}
+.back-hub:hover{background:rgba(34,211,238,.22);border-color:rgba(34,211,238,.75);text-decoration:none}
 .brand{display:flex;gap:13px;align-items:center;min-width:0}
 .logo{width:46px;height:46px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;background:linear-gradient(140deg,rgba(34,211,238,.20),rgba(59,130,246,.32));border:1px solid rgba(34,211,238,.42);box-shadow:0 0 0 4px rgba(34,211,238,.06),inset 0 0 20px rgba(34,211,238,.16)}
 .logo svg{width:25px;height:25px;display:block}
@@ -482,6 +488,7 @@ footer.foot{color:#5f7591;font-size:11px;text-align:center;padding:26px 0 10px;l
   body{font-size:13.5px;padding-bottom:130px}
   .wrap{padding:0 13px}
   .head-inner{padding:16px 0 14px}
+  .back-hub{font-size:12.5px;padding:6px 12px}
   h1{font-size:17px}
   .sub{font-size:11.5px}
   .head-meta{display:none}
@@ -1145,6 +1152,7 @@ button.g-stat.clickable.active {
 
   <header class="topbar">
     <div class="head-inner">
+      <div class="backbar"><a class="back-hub" href="index.html?from=dashboard" title="返回 Sesame Dashboard 新聞中心（主頁位置會保留）">← 返回新聞中心</a></div>
       <div class="brand">
         <div class="logo" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -5861,6 +5869,108 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
   }
 
   /* ============================================================
+     14.5 深層連結（新聞中心 index.html 轉入）
+     ?product=<型號>[&vendor=<廠商>]  直接開該產品詳情（並切到產品規格分頁）
+     ?sec=<事件 id>                   直接開資安事件分頁並高亮該宗公告
+     ?q=<關鍵字>                      預填搜尋
+     ============================================================ */
+  function readParams() {
+    var qs = '', hash = '';
+    try {
+      if (typeof location !== 'undefined' && location) {
+        qs = location.search ? String(location.search).replace(/^\?/, '') : '';
+        var h = location.hash ? String(location.hash).replace(/^#/, '') : '';
+        if (h && h.indexOf('=') >= 0) { hash = h; }
+      }
+    } catch (e) { qs = ''; hash = ''; }
+    var raw = (qs && hash) ? (qs + '&' + hash) : (qs || hash);
+    var out = {};
+    var parts = raw.split('&');
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) { continue; }
+      var eq = parts[i].indexOf('=');
+      var k = eq < 0 ? parts[i] : parts[i].slice(0, eq);
+      var v = eq < 0 ? '' : parts[i].slice(eq + 1);
+      try {
+        k = decodeURIComponent(String(k).replace(/\+/g, ' '));
+        v = decodeURIComponent(String(v).replace(/\+/g, ' '));
+      } catch (e2) { /* 保留原字串 */ }
+      if (k) { out[k] = v; }
+    }
+    return out;
+  }
+
+  /* 以型號（可加廠商）定位產品：完全相符優先，其次「廠商 型號」，最後只在唯一命中時用包含比對。 */
+  function findProduct(name, vendor) {
+    var key = String(name === null || name === undefined ? '' : name).replace(/^\s+|\s+$/g, '').toLowerCase();
+    if (!key) { return null; }
+    var vk = String(vendor || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+    var i, p, best = null;
+    if (/^\d+$/.test(key) && BY_ID[parseInt(key, 10)]) { return BY_ID[parseInt(key, 10)]; }
+    for (i = 0; i < PRODUCTS.length; i++) {
+      p = PRODUCTS[i];
+      if (String(p.model).replace(/^\s+|\s+$/g, '').toLowerCase() !== key) { continue; }
+      if (!vk || String(p.vendor).replace(/^\s+|\s+$/g, '').toLowerCase() === vk) { return p; }
+      if (!best) { best = p; }
+    }
+    if (best) { return best; }
+    for (i = 0; i < PRODUCTS.length; i++) {
+      p = PRODUCTS[i];
+      if ((String(p.vendor) + ' ' + String(p.model)).replace(/^\s+|\s+$/g, '').toLowerCase() === key) { return p; }
+    }
+    var hits = [];
+    for (i = 0; i < PRODUCTS.length; i++) {
+      p = PRODUCTS[i];
+      if (String(p.model).toLowerCase().indexOf(key) < 0) { continue; }
+      if (vk && String(p.vendor).replace(/^\s+|\s+$/g, '').toLowerCase() !== vk) { continue; }
+      hits.push(p);
+      if (hits.length > 1) { break; }
+    }
+    return hits.length === 1 ? hits[0] : null;
+  }
+
+  function applyDeepLink() {
+    var prm = readParams();
+    var i, ev = null;
+    if (prm.sec) {
+      for (i = 0; i < SEC_EVENTS.length; i++) {
+        if (SEC_EVENTS[i].id === prm.sec) { ev = SEC_EVENTS[i]; break; }
+      }
+      if (ev) {
+        secJumpToEvent(prm.sec);
+      } else {
+        state.sec.q = prm.sec;
+        setTab('security');
+        renderSecurity();
+        toast('找不到公告 ' + prm.sec + '，已改用搜尋');
+      }
+      return true;
+    }
+    if (prm.product) {
+      var hit = findProduct(prm.product, prm.vendor);
+      if (hit) {
+        setTab('specs');
+        openDetail(hit._id);
+      } else {
+        setTab('specs');
+        setQuery(prm.product);
+        var sb = byId('searchBox');
+        if (sb) { sb.value = prm.product; }
+        toast('找不到「' + prm.product + '」的精確型號，已改用搜尋');
+      }
+      return true;
+    }
+    if (prm.q) {
+      setTab('specs');
+      setQuery(prm.q);
+      var sb2 = byId('searchBox');
+      if (sb2) { sb2.value = prm.q; }
+      return true;
+    }
+    return false;
+  }
+
+  /* ============================================================
      15. 初始化與對外 API
      ============================================================ */
   function init() {
@@ -5868,6 +5978,7 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
     state.alertsOpen = true;
     renderAll();
     syncViewButtons();
+    applyDeepLink();
   }
 
   W.__app = {
@@ -5950,6 +6061,9 @@ var FIRMWARE = {"meta":{"title":"IT Dashboard 440 款產品 — 3 Major + 3 Mino
     setCompareSlot: setCompareSlot,
     renderGartner: renderGartner,
     renderSecurity: renderSecurity,
+    applyDeepLink: applyDeepLink,
+    readParams: readParams,
+    findProduct: findProduct,
     SECURITY: RAW_SECURITY,
     SEC_EVENTS: SEC_EVENTS,
     SEC_META: SEC_META,

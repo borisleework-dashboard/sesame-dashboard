@@ -12,6 +12,28 @@
 
 網址：https://borisleework-dashboard.github.io/sesame-dashboard/
 
+## 導覽：深層連結、返回鍵與狀態記憶（2026-12-13）
+
+三個頁面之間可以「點一次就到我睇嘅嗰件產品／嗰宗公告」，唔使再由首頁搵一次：
+
+- 新聞中心搜尋結果（產品／EOL）→ `hardware.html?product=<型號>&vendor=<廠商>&from=hub`
+  或 `software.html?product=<sw-0xx>&from=hub`，**直接開該產品／家族詳情**並切到「產品規格」。
+- 新聞中心資安事件卡 → `hardware.html?sec=<事件id>&from=hub`／`software.html?sec=…`，
+  直接開「資安事件」分頁、只顯示該宗公告並高亮。
+- 兩個 Dashboard 的 header 都有 `← 返回新聞中心`（`index.html?from=dashboard`）。
+- 新聞中心記住主頁狀態（`sessionStorage`）：搜尋字、時間範圍、三欄摺疊、捲動位置、
+  「上次查看」項目（`sesame_hub_state_v1`）與已看過的項目 `已看／上次查看` 標記
+  （`sesame_hub_viewed_v1`）。由主頁跳入任何分頁，頂部有 `← 返回主頁（剛才位置）` 條；
+  Android／瀏覽器返回鍵亦會回主頁而唔會離開頁面（`history.pushState`／`popstate`）。
+
+深層連結參數（兩個 Dashboard 都接受 query 與 `#` 兩種寫法）：
+
+| 參數 | 作用 |
+| --- | --- |
+| `product=<型號／家族 id>` | 硬件用型號（可加 `vendor=`），軟件用 `sw-0xx` 或家族名稱；找唔到就退回預填搜尋，唔會亂開 |
+| `sec=<事件 id>` | 開資安事件分頁並只顯示該宗（如 `sec-hw-028`、`sec-048`） |
+| `q=<關鍵字>` | 預填產品搜尋 |
+
 ## 更新方式
 
 ```bash

@@ -27,6 +27,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import quote
 
 sys.dont_write_bytecode = True  # 首頁生成器唔應該喺公開 repo 留 __pycache__
 
@@ -42,6 +43,35 @@ RECENT_FROM = TODAY - dt.timedelta(days=RECENT_DAYS)
 
 OUT_PATH = os.path.join(HERE, "index.html")
 HUB_EXTRA = os.path.join(DASH, "hub-extra.json")
+
+# --------------------------------------------------------------------------
+# 深層連結：新聞中心 → 兩個 Dashboard 內嘅「同一件產品／同一宗資安事件」
+# 硬件 Dashboard 以型號（model）定位（440 款無重複），軟件以家族 id（sw-0xx）定位。
+# --------------------------------------------------------------------------
+
+HW_PAGE = "hardware.html"
+SW_PAGE = "software.html"
+
+
+def hw_href(model, vendor=""):
+    """硬件產品深層連結：hardware.html?product=<型號>&vendor=<廠商>&from=hub"""
+    q = "product=" + quote(str(model or "").strip(), safe="")
+    if str(vendor or "").strip():
+        q += "&vendor=" + quote(str(vendor).strip(), safe="")
+    return f"{HW_PAGE}?{q}&from=hub"
+
+
+def sw_href(pid):
+    """軟件家族深層連結：software.html?product=<sw-0xx>&from=hub"""
+    return f"{SW_PAGE}?product={quote(str(pid or '').strip(), safe='')}&from=hub"
+
+
+def sec_href(src, sid):
+    """資安事件深層連結：hardware.html?sec=<事件id>&from=hub（庫外事件無 Dashboard 頁）"""
+    page = {"hw": HW_PAGE, "sw": SW_PAGE}.get(src, "")
+    if not page or not sid:
+        return ""
+    return f"{page}?sec={quote(str(sid).strip(), safe='')}&from=hub"
 
 # --------------------------------------------------------------------------
 # 固定詞彙表
@@ -383,6 +413,9 @@ def load_hardware():
                 "lifecycle": _valid_href(row.get("lifecycle_url")),
                 "verified": str(row.get("verified_on") or ""),
                 "src_file": name,
+                # 深層連結目標：硬件 Dashboard 用型號（+廠商）定位
+                "target": str(row.get("model") or ""),
+                "href": hw_href(row.get("model"), row.get("vendor")),
             })
     return products
 
@@ -430,6 +463,9 @@ def load_software_families(blob):
             "sec_count": int(p.get("security_event_count") or 0),
             "aliases": "、".join(_as_list(p.get("aliases")))[:160],
             "verified": str(p.get("verified_on") or ""),
+            # 深層連結目標：軟件 Dashboard 用家族 id（sw-0xx）定位
+            "target": str(p.get("id") or ""),
+            "href": sw_href(p.get("id")),
         })
     return families
 
@@ -696,6 +732,8 @@ def build_eol_rows(products, families):
             "days": p["days"],
             "note": p["note"],
             "link": "hardware.html",
+            "target": p["model"],
+            "href": hw_href(p["model"], p["vendor"]),
             "verified": p["verified"],
         })
 
@@ -751,6 +789,8 @@ def build_eol_rows(products, families):
             "days": days,
             "note": note,
             "link": "software.html",
+            "target": f["id"],
+            "href": sw_href(f["id"]),
             "verified": f["verified"],
         })
 
@@ -817,6 +857,10 @@ def build_payload():
         ev["latest"] = latest.isoformat() if latest else ""
         ev["recent"] = bool(latest and latest >= RECENT_FROM)
         ev["light"] = _event_light(ev, latest)
+        # 深層連結：庫內事件可直接在對應 Dashboard 的資安事件分頁開啟
+        ev["href"] = sec_href(ev.get("src"), ev.get("id"))
+        ev["dash"] = {"hw": HW_PAGE, "sw": SW_PAGE}.get(ev.get("src"), "")
+        ev["dash_label"] = {"hw": "硬件 Dashboard", "sw": "軟件 Dashboard"}.get(ev.get("src"), "")
 
     industry = load_industry_news(hw_news, sw_news, extra,
                                    {f["id"]: (f["vendor"], f["product"]) for f in families})
@@ -1009,6 +1053,36 @@ section.tab.on{display:block}
 .res .m{font-size:11.5px;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:8px}
 .res .m .mono{font-size:11px}
 .res-empty{font-size:13px;color:var(--muted);padding:6px 2px}
+a.res{color:var(--ink);text-decoration:none}
+a.res:hover{text-decoration:none;border-color:#9fb6e6;background:#f3f7ff}
+.res .go{color:var(--blue);font-weight:700;font-size:11.8px}
+.res-more{font-size:12px;color:var(--muted);padding:2px 2px 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.res-go2{font-weight:700;font-size:12px;color:var(--blue)}
+.res.is-viewed{opacity:.78}
+
+/* 已看／上次查看 */
+.b.b-viewed{background:#eef2f7;color:#5b6a80;border-color:#dfe5ee}
+.b.b-last{background:#1d2433;color:#fff;border-color:#1d2433}
+.row.is-viewed{opacity:.8}
+.row.is-last-viewed{background:linear-gradient(90deg,#fff8e6,rgba(255,255,255,0));box-shadow:inset 3px 0 0 #d99a1a}
+article.ev.is-viewed,article.eol.is-viewed,article.news.is-viewed{opacity:.86}
+article.ev.is-last-viewed,article.eol.is-last-viewed,article.news.is-last-viewed{box-shadow:inset 3px 0 0 #d99a1a,var(--shadow)}
+
+/* 由主頁跳入分頁時的返回條（sticky 喺 tabs 下面） */
+.backhome{position:sticky;top:var(--tabsH,52px);z-index:26;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:linear-gradient(180deg,#fff8e6,#fffdf7);border:1px solid #ecd9a8;border-radius:11px;
+  padding:8px 11px;margin:0 0 12px;box-shadow:0 4px 14px rgba(120,90,10,.08)}
+.backhome-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid #d99a1a;background:#fff;
+  color:#7a5200;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:750;white-space:nowrap}
+.backhome-btn:hover{background:#fff6dd}
+.backhome-last{font-size:11.5px;color:#8a7135;line-height:1.4;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+@media(max-width:560px){.backhome{padding:7px 9px;gap:7px}.backhome-last{flex-basis:100%;white-space:normal}}
+
+/* 模態框主鏈接（直接開 Dashboard 內嘅產品／家族） */
+.modal-go{display:inline-flex;align-items:center;gap:6px;background:#1d4ed8;color:#fff !important;
+  border-radius:10px;padding:9px 14px;font-size:13.5px;font-weight:750;text-decoration:none}
+.modal-go:hover{background:#1a44bd;text-decoration:none}
+.golink{font-weight:700}
 
 /* three columns */
 .cols3{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
@@ -1186,11 +1260,17 @@ JS = r"""
 "use strict";
 (function () {
   var D = DATA, M = D.meta;
+  var STATE_KEY = 'sesame_hub_state_v1';
+  var VIEW_KEY = 'sesame_hub_viewed_v1';
   var S = {tab:'home', hubQ:'', hubChip:'', secQ:'', secSrc:'all', secSev:'all',
            secKev:false, secWont:false, secLight:'', secOpen:{}, eolQ:'', eolSrc:'all',
            eolStatus:'all', eolOpen:{}, newsQ:'', newsCat:'all', newsOpen:{}, hubLimit:6,
            homeWin:'7d', homeOpen:{sec:true, eol:true, news:true},
-           rendered:{home:true}};
+           rendered:{home:true},
+           /* 狀態記憶（Fix 3）：已看／上次查看／主頁捲動位置／是否由主頁跳入 */
+           viewed:{}, lastItem:null, homeScrollY:0, cameFromHome:false};
+  var BOOTED = false;
+  var RETURN_FROM_DASH = false;
 
   /* ---------------- helpers ---------------- */
   function $(id){ return document.getElementById(id); }
@@ -1230,6 +1310,98 @@ JS = r"""
   }
   function setHTML(id, html){ var el = $(id); if(el){ el.innerHTML = html; } }
   function setText(id, txt){ var el = $(id); if(el){ el.textContent = txt; } }
+
+  /* ---------------- 狀態記憶：sessionStorage（唔支援時暫存喺記憶體） ---------------- */
+  var MEM = {};
+  function storeGet(k){
+    try{
+      if(typeof sessionStorage !== 'undefined' && sessionStorage){
+        var t = sessionStorage.getItem(k);
+        if(t){ return JSON.parse(t); }
+      }
+    }catch(e){}
+    return MEM[k] || null;
+  }
+  function storeSet(k, v){
+    MEM[k] = v;
+    try{
+      if(typeof sessionStorage !== 'undefined' && sessionStorage){
+        sessionStorage.setItem(k, JSON.stringify(v));
+      }
+    }catch(e){}
+  }
+  function saveState(){
+    /* homePeriod 與 homeWin 同值（1d／7d(1w)／30d(1m)），保留兩個名稱方便閱讀舊紀錄 */
+    storeSet(STATE_KEY, {hubQ:S.hubQ, hubChip:S.hubChip, homeWin:S.homeWin, homePeriod:S.homeWin,
+      homeOpen:S.homeOpen, homeScrollY:S.homeScrollY, lastItem:S.lastItem, tab:S.tab});
+  }
+  function saveViewed(){
+    storeSet(VIEW_KEY, {viewed:S.viewed, lastItem:S.lastItem});
+  }
+  function viewKey(kind, id){ return String(kind) + ':' + String(id); }
+  function markViewed(kind, id, title){
+    if(!id){ return; }
+    S.viewed[viewKey(kind, id)] = 1;
+    S.lastItem = {kind:String(kind), id:String(id), title:String(title || '')};
+    saveViewed(); saveState();
+  }
+  function isViewed(kind, id){ return !!S.viewed[viewKey(kind, id)]; }
+  function isLast(kind, id){
+    return !!(S.lastItem && S.lastItem.kind === String(kind) && String(S.lastItem.id) === String(id));
+  }
+  function seenBadge(kind, id){
+    if(!id){ return ''; }
+    if(isLast(kind, id)){ return '<span class="b b-last">上次查看</span>'; }
+    if(isViewed(kind, id)){ return '<span class="b b-viewed">已看</span>'; }
+    return '';
+  }
+  function rowCls(kind, id){
+    return 'row' + (isViewed(kind, id) ? ' is-viewed' : '') + (isLast(kind, id) ? ' is-last-viewed' : '');
+  }
+  function seenCls(kind, id){
+    return (isViewed(kind, id) ? ' is-viewed' : '') + (isLast(kind, id) ? ' is-last-viewed' : '');
+  }
+  function scrollY(){
+    return (typeof window.pageYOffset === 'number') ? window.pageYOffset : 0;
+  }
+  function captureScroll(){
+    if(S.tab === 'home'){ S.homeScrollY = scrollY(); }
+  }
+  function restoreSaved(){
+    var st = storeGet(STATE_KEY);
+    if(st && typeof st === 'object'){
+      if(typeof st.hubQ === 'string'){ S.hubQ = st.hubQ; }
+      if(typeof st.hubChip === 'string'){ S.hubChip = st.hubChip; }
+      var win0 = st.homeWin || st.homePeriod;
+      if(win0 && WIN_DEF[win0]){ S.homeWin = win0; }
+      if(st.homeOpen && typeof st.homeOpen === 'object'){
+        ['sec','eol','news'].forEach(function(k){
+          if(typeof st.homeOpen[k] === 'boolean'){ S.homeOpen[k] = st.homeOpen[k]; }
+        });
+      }
+      if(typeof st.homeScrollY === 'number'){ S.homeScrollY = st.homeScrollY; }
+      if(st.lastItem && st.lastItem.id){ S.lastItem = st.lastItem; }
+    }
+    var vw = storeGet(VIEW_KEY);
+    if(vw && typeof vw === 'object'){
+      if(vw.viewed && typeof vw.viewed === 'object'){ S.viewed = vw.viewed; }
+      if(vw.lastItem && vw.lastItem.id){ S.lastItem = vw.lastItem; }
+    }
+  }
+  function restoreHomeView(){
+    var q = $('hubSearch');
+    if(q && q.value !== S.hubQ){ q.value = S.hubQ; }
+    renderHome();
+    runHub();
+    var y = S.homeScrollY || 0;
+    if(y > 0){
+      setTimeout(function(){ try{ window.scrollTo(0, y); }catch(e){} }, 30);
+    }
+  }
+  function leaveForDash(){
+    /* 去 hardware.html／software.html 之前，記住主頁位置與已看狀態 */
+    captureScroll(); saveState(); saveViewed();
+  }
   function sevBadge(sev){
     var map = {critical:'b-crit', high:'b-high', medium:'b-med', low:'b-low', info:'b-info'};
     return '<span class="b ' + (map[sev] || 'b-info') + '">' + esc(M.sev_labels[sev] || sev) + '</span>';
@@ -1245,14 +1417,18 @@ JS = r"""
   }
   function hashish(){
     var h = (location.hash || '').replace('#', '');
-    if(h === 'sec' || h === 'eol' || h === 'news' || h === 'home'){ setTab(h, true); }
+    h = /^(sec|eol|news|home)$/.test(h) ? h : 'home';
+    if(h !== S.tab){ setTab(h, true, true); if(h === 'home'){ restoreHomeView(); } }
   }
 
   /* ---------------- tabs ---------------- */
   var TAB_IDS = {home:'tab-home', sec:'tab-sec', eol:'tab-eol', news:'tab-news'};
-  function setTab(name, skipScroll){
+  function setTab(name, skipScroll, noHistory){
     if(!TAB_IDS[name]){ name = 'home'; }
+    var prev = S.tab;
+    if(prev === 'home' && name !== 'home'){ captureScroll(); }
     S.tab = name;
+    S.cameFromHome = (name !== 'home' && prev === 'home');
     var btns = document.querySelectorAll('nav.tabs button');
     for(var i = 0; i < btns.length; i++){
       btns[i].className = (btns[i].getAttribute('data-tab') === name) ? 'on' : '';
@@ -1266,8 +1442,61 @@ JS = r"""
       else if(name === 'eol'){ renderEol(); }
       else if(name === 'news'){ renderNews(); }
     }
-    if(location.hash.replace('#','') !== name){ try{ history.replaceState(null, '', '#' + name); }catch(e){} }
+    /* 瀏覽器／Android 返回鍵：每次轉分頁都留一條 history 記錄，返回時返到上一頁 */
+    if(!noHistory){
+      var hashNow = (location.hash || '').replace('#', '');
+      try{
+        if(!BOOTED){
+          history.replaceState({hubTab:name}, '', '#' + name);
+        }else if(prev !== name || hashNow !== name){
+          history.pushState({hubTab:name}, '', '#' + name);
+        }
+      }catch(e){}
+    }
+    updateBackBars();
+    saveState();
     if(!skipScroll){ window.scrollTo({top:0, behavior:'smooth'}); }
+  }
+
+  /* 由主頁跳入分頁時的「← 返回主頁（剛才位置）」條 */
+  function updateBackBars(){
+    ['sec','eol','news'].forEach(function(k){
+      var bar = $('backHome-' + k);
+      if(!bar){ return; }
+      var show = (S.tab === k && S.cameFromHome);
+      if(bar.hidden !== !show){ bar.hidden = !show; }
+      if(!show){ return; }
+      var lab = $('backHomeLast-' + k);
+      if(lab){
+        lab.innerHTML = (S.lastItem && S.lastItem.title)
+          ? '已記住主頁位置 · 上次查看：' + esc(S.lastItem.title)
+          : '主頁的搜尋、時間範圍與捲動位置已記住';
+      }
+    });
+  }
+
+  function backHome(){
+    setTab('home', true);
+    restoreHomeView();
+  }
+
+  /* 返回條黏在 tabs 下面：量度 tabs 實際高度寫入 --tabsH（旋轉／改字體大小都跟） */
+  function syncTabsHeight(){
+    try{
+      var nav = document.querySelector('nav.tabs');
+      var root = document.documentElement;
+      if(!nav || !root || !root.style || !root.style.setProperty || !nav.getBoundingClientRect){ return; }
+      var h = nav.getBoundingClientRect().height;
+      if(h > 0){ root.style.setProperty('--tabsH', Math.round(h) + 'px'); }
+    }catch(e){}
+  }
+
+  function onPopState(ev){
+    var tab = (ev && ev.state && ev.state.hubTab) ? ev.state.hubTab
+      : ((location.hash || '').replace('#', '') || 'home');
+    if(!TAB_IDS[tab]){ tab = 'home'; }
+    setTab(tab, true, true);
+    if(tab === 'home'){ restoreHomeView(); }
   }
 
   /* ---------------- index ---------------- */
@@ -1287,6 +1516,7 @@ JS = r"""
       p = D.products[i]; p._id = 'p' + i; PROD_BY_ID[p._id] = p;
       IDX.push({t:'product', id:p._id, title:p.vendor + ' ' + p.model, st:p.status,
         sub:[p.cat, p.status, p.latest].filter(Boolean).join(' · '), date:p.verified, sev:'', kev:false, cat:'',
+        href:p.href || '', go:'在硬件 Dashboard 開啟此產品',
         hay: norm([p.vendor, p.model, p.cat, p.category, p.tier, p.status, p.latest,
                    (p.spec || []).join(' '), p.note, p.port || ''].join(' '))});
     }
@@ -1294,6 +1524,7 @@ JS = r"""
       p = D.software[i]; p._id = 's' + i;
       IDX.push({t:'product', id:p._id, title:p.vendor + ' ' + p.product, st:p.status,
         sub:[p.cat, p.status, p.latest].filter(Boolean).join(' · '), date:p.verified, sev:'', kev:false, cat:'',
+        href:p.href || '', go:'在軟件 Dashboard 開啟此家族',
         hay: norm([p.vendor, p.product, p.cat, p.category, p.status, p.latest, p.aliases,
                    p.status_note, p.next ? (p.next.version + ' ' + p.next.label) : ''].join(' '))});
     }
@@ -1301,6 +1532,7 @@ JS = r"""
       e = D.eol[i];
       IDX.push({t:'eol', id:e.id, title:e.name, sub:[e.vendor, e.cat, e.status].filter(Boolean).join(' · '),
         date:e.eos_iso || e.eol_iso, sev:'', kev:false, cat:'',
+        href:e.href || '', go:(e.src === 'sw' ? '在軟件 Dashboard 開啟此家族' : '在硬件 Dashboard 開啟此產品'),
         hay: norm([e.name, e.vendor, e.cat, e.status, e.version, e.eos, e.eol, e.note, e.flags.join(' ')].join(' '))});
     }
     for(i = 0; i < D.industry.length; i++){
@@ -1355,13 +1587,33 @@ JS = r"""
         var meta = [];
         if(it.t === 'sec'){ meta.push(sevBadge(it.sev)); if(it.kev){ meta.push('<span class="b b-kev">CISA KEV</span>'); } }
         if(it.date){ meta.push('<span class="mono">' + (it.t === 'product' ? '查證 ' : '') + esc(it.date) + '</span>'); }
-        out.push('<button class="res" data-act="res" data-t="' + it.t + '" data-id="' + esc(it.id) + '">' +
-          '<div class="t">' + esc(it.title) + '</div>' +
-          '<div class="m"><span>' + esc(it.sub || '') + '</span>' + meta.join('') + '</div></button>');
+        if(seenBadge(it.t, it.id)){ meta.push(seenBadge(it.t, it.id)); }
+        var seenCls = isViewed(it.t, it.id) ? ' is-viewed' : '';
+        var inner = '<div class="t">' + esc(it.title) + '</div>' +
+          '<div class="m"><span>' + esc(it.sub || '') + '</span>' + meta.join('') + '</div>';
+        /* Fix 1：產品／EOL 搜尋結果直達 Dashboard 內嘅同一件產品（唔再只開首頁頁面） */
+        if(it.href){
+          out.push('<a class="res res-go' + seenCls + '" href="' + esc(it.href) + '" data-hub-go' +
+            ' data-kind="' + esc(it.t) + '" data-id="' + esc(it.id) + '" data-title="' + esc(it.title) + '">' +
+            inner + '<div class="m"><span class="go">' + esc(it.go || '開啟詳情') + ' →</span></div></a>');
+        }else{
+          out.push('<button class="res' + seenCls + '" data-act="res" data-t="' + it.t + '" data-id="' + esc(it.id) + '">' +
+            inner + '</button>');
+        }
       });
       if(list.length > shown.length){
-        out.push('<button class="res" data-act="resmore" data-t="' + k + '"><div class="t" style="color:#1d4ed8">' +
-          '還有 ' + (list.length - shown.length) + ' 筆，切換到' + GROUP_LABEL[k].replace(/^\S+\s/, '') + '查看全部 →</div></button>');
+        if(k === 'product'){
+          /* 產品還有更多：直接去兩個 Dashboard 用同一關鍵字搜尋（?q= 深層連結） */
+          var qEnc = encodeURIComponent(S.hubQ || '');
+          out.push('<div class="res-more">還有 ' + (list.length - shown.length) + ' 筆 — 在 Dashboard 睇全部：' +
+            '<a class="res-go2" href="hardware.html?q=' + qEnc + '&from=hub" data-hub-go data-kind="product" data-id="">' +
+            '硬件 Dashboard 搜尋 →</a>' +
+            '<a class="res-go2" href="software.html?q=' + qEnc + '&from=hub" data-hub-go data-kind="product" data-id="">' +
+            '軟件 Dashboard 搜尋 →</a></div>');
+        }else{
+          out.push('<button class="res" data-act="resmore" data-t="' + k + '"><div class="t" style="color:#1d4ed8">' +
+            '還有 ' + (list.length - shown.length) + ' 筆，切換到' + GROUP_LABEL[k].replace(/^\S+\s/, '') + '查看全部 →</div></button>');
+        }
       }
       out.push('</div>');
     });
@@ -1374,7 +1626,8 @@ JS = r"""
 
   /* ---------------- home columns ---------------- */
   var SEC_BY_ID = {}, EOL_BY_ID = {}, NEWS_BY_ID = {};
-  var WIN_DEF = {'1d':{w:1, label:'1 日'}, '7d':{w:7, label:'7 日'}, '30d':{w:30, label:'30 日'}};
+  var WIN_DEF = {'1d':{w:1, label:'1 日'}, '7d':{w:7, label:'7 日'}, '1w':{w:7, label:'1 星期'},
+                 '30d':{w:30, label:'30 日'}, '1m':{w:30, label:'1 個月'}};
   var SEV_RANK = {critical:0, high:1, medium:2, low:3, info:4};
   var LIGHT_RANK = {red:0, yellow:1, green:2};
   var HOME_LIMIT = 12;
@@ -1449,11 +1702,11 @@ JS = r"""
     // 資安：先按燈號（紅→黃→綠），再 KEV、嚴重度、日期新→舊
     var secList = homeSecRows(w);
     var secEl = secList.slice(0, HOME_LIMIT).map(function(x){
-      return '<button class="row" data-act="open-sec" data-id="' + esc(x.id) + '">' +
+      return '<button class="' + rowCls('sec', x.id) + '" data-act="open-sec" data-id="' + esc(x.id) + '">' +
         '<div class="l1">' + lightBadge(x.light) + sevBadge(x.severity) +
         (x.kev ? '<span class="b b-kev">KEV</span>' : '') +
         '<span class="mono">' + esc(x.latest) + '</span>' +
-        '<span class="b b-st">' + esc(x.status_label) + '</span></div>' +
+        '<span class="b b-st">' + esc(x.status_label) + '</span>' + seenBadge('sec', x.id) + '</div>' +
         '<div class="l2">' + esc(x.title) + '</div>' +
         '<div class="l3"><span>' + esc(x.adv) + '</span><span>' + esc(SRC_LABEL(x.src)) + '</span>' +
         (x.cves.length && x.cves[0] !== x.adv ? '<span>' + esc(x.cves[0]) + (x.cves.length > 1 ? ' +' + (x.cves.length - 1) : '') + '</span>' : '') +
@@ -1469,9 +1722,9 @@ JS = r"""
     var eolRows = homeEolRows(w);
     var eolEl = eolRows.slice(0, HOME_LIMIT).map(function(r){
       var noDate = !r.eos && !r.eol;
-      return '<button class="row" data-act="open-eol" data-id="' + esc(r.id) + '">' +
+      return '<button class="' + rowCls('eol', r.id) + '" data-act="open-eol" data-id="' + esc(r.id) + '">' +
         '<div class="l1">' + flagBadge(r) + '<span>' + esc(r.icon) + ' ' + esc(r.cat) + '</span>' +
-        '<span>' + esc(r.vendor) + '</span></div>' +
+        '<span>' + esc(r.vendor) + '</span>' + seenBadge('eol', r.id) + '</div>' +
         '<div class="l2">' + esc(r.name) + '</div>' +
         '<div class="l3">' + (noDate ? '' : dateSummary(r)) +
         (noDate && r.verified ? '<span>查證 <b class="mono">' + esc(r.verified) + '</b></span>' : '') + '</div></button>';
@@ -1483,8 +1736,8 @@ JS = r"""
 
     var newsRows = homeNewsRows(w);
     var newsEl = newsRows.slice(0, HOME_LIMIT).map(function(n){
-      return '<button class="row" data-act="open-news" data-id="' + esc(n.id) + '">' +
-        '<div class="l1">' + catBadge(n.cat) + '<span class="mono">' + esc(n.date) + '</span></div>' +
+      return '<button class="' + rowCls('news', n.id) + '" data-act="open-news" data-id="' + esc(n.id) + '">' +
+        '<div class="l1">' + catBadge(n.cat) + '<span class="mono">' + esc(n.date) + '</span>' + seenBadge('news', n.id) + '</div>' +
         '<div class="l2">' + esc(n.title) + '</div>' +
         '<div class="l3"><span>' + esc(vendorLine(n)) + '</span><span>' + esc(SRC_LABEL(n.src)) + '</span></div></button>';
     });
@@ -1594,14 +1847,14 @@ JS = r"""
       var src = e.source && e.source.url
         ? '<a href="' + esc(e.source.url) + '" target="_blank" rel="noopener">' + esc(e.source.label || e.source.url) + '</a>'
         : esc((e.source && e.source.label) || '');
-      return '<article class="ev sev-' + esc(e.severity) + open + '" id="ev-' + esc(e.id) + '">' +
+      return '<article class="ev sev-' + esc(e.severity) + open + seenCls('sec', e.id) + '" id="ev-' + esc(e.id) + '">' +
         '<button class="ev-h" data-act="ev" data-id="' + esc(e.id) + '">' +
           '<div class="l1"><span class="caret">' + (open ? '▾' : '▸') + '</span>' +
             lightBadge(e.light) + sevBadge(e.severity) + srcBadge(e.src) +
             (e.adv ? '<span class="b b-adv">' + esc(e.adv) + '</span>' : '') +
             (e.kev ? '<span class="b b-kev">KEV</span>' : '') +
             '<span class="b b-st">' + esc(e.status_label) + '</span>' +
-            '<span>' + esc(e.latest) + '</span></div>' +
+            '<span>' + esc(e.latest) + '</span>' + seenBadge('sec', e.id) + '</div>' +
           '<div class="t">' + esc(e.title) + '</div>' +
         '</button>' +
         '<div class="ev-b">' +
@@ -1618,6 +1871,9 @@ JS = r"""
           (prods ? '<div class="lab" style="font-size:11.5px;font-weight:700;color:#6b7280;margin:0 0 6px">受影響產品（' + e.products.length + '）</div><div class="prods">' + prods + '</div>' : '') +
           (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') +
           '<div class="srcline" style="margin-top:10px">來源：' + (src || '未提供') + '</div>' +
+          (e.href ? '<div class="srcline" style="margin-top:8px"><a class="golink" href="' + esc(e.href) + '"' +
+            ' data-hub-go data-kind="sec" data-id="' + esc(e.id) + '" data-title="' + esc(e.title) + '">' +
+            '在' + esc(e.dash_label || 'Dashboard') + ' 開啟此公告 →</a></div>' : '') +
         '</div></article>';
     });
     setHTML('secList', html.join('') || '<div class="res-empty">無符合條件嘅資安事件。</div>');
@@ -1666,15 +1922,18 @@ JS = r"""
       var cls = 'eol f-' + (r.flags.indexOf('NEAR90') >= 0 ? 'NEAR90'
         : (r.flags.indexOf('EOL') >= 0 ? 'EOL'
         : (r.flags.indexOf('EOS') >= 0 ? 'EOS' : 'EVENT')));
-      return '<article class="' + cls + '" id="eol-' + esc(r.id) + '">' +
+      return '<article class="' + cls + seenCls('eol', r.id) + '" id="eol-' + esc(r.id) + '">' +
         '<div class="l1">' + flagBadge(r) +
           '<span class="b b-src' + (r.src === 'ext' ? ' ext' : '') + '">' + (r.src === 'hw' ? '硬件庫' : '軟件庫') + '</span>' +
-          '<span>' + esc(r.icon) + ' ' + esc(r.cat) + '</span><span>' + esc(r.vendor) + '</span></div>' +
+          '<span>' + esc(r.icon) + ' ' + esc(r.cat) + '</span><span>' + esc(r.vendor) + '</span>' +
+          seenBadge('eol', r.id) + '</div>' +
         '<div class="t">' + esc(r.name) + '</div>' +
         '<div class="meta">版本線：' + esc(r.version || '未公布') + '</div>' +
         '<div class="dates">' + dateSummary(r) + '</div>' +
         (r.note ? '<div class="note' + (open ? '' : ' clamp') + '">' + esc(r.note) + '</div>' : '') +
-        '<div class="foot"><a href="' + esc(r.link) + '">在 ' + (r.src === 'hw' ? '硬件' : '軟件') + ' Dashboard 查看</a>' +
+        '<div class="foot"><a class="golink" href="' + esc(r.href || r.link) + '" data-hub-go' +
+          ' data-kind="eol" data-id="' + esc(r.id) + '" data-title="' + esc(r.vendor + ' ' + r.name) + '">' +
+          '在' + (r.src === 'hw' ? '硬件' : '軟件') + ' Dashboard 開啟' + (r.src === 'hw' ? '此產品' : '此家族') + ' →</a>' +
           (r.note && r.note.length > 70 ? '<button class="more2" data-act="eol-note" data-id="' + esc(r.id) + '">' + (open ? '收起' : '展開備註') + '</button>' : '') +
         '</div></article>';
     });
@@ -1714,10 +1973,10 @@ JS = r"""
       var src = n.source && n.source.url
         ? '<a href="' + esc(n.source.url) + '" target="_blank" rel="noopener">' + esc(n.source.label || '來源連結') + '</a>'
         : esc((n.source && n.source.label) || '');
-      return '<article class="news" id="news-' + esc(n.id) + '">' +
+      return '<article class="news' + seenCls('news', n.id) + '" id="news-' + esc(n.id) + '">' +
         '<div class="l1">' + catBadge(n.cat) +
           '<span class="b b-src' + (n.src === 'ext' ? ' ext' : '') + '">' + esc(SRC_LABEL(n.src)) + '</span>' +
-          '<span class="mono">' + esc(n.date) + '</span></div>' +
+          '<span class="mono">' + esc(n.date) + '</span>' + seenBadge('news', n.id) + '</div>' +
         '<h3>' + esc(n.title) + '</h3>' +
         '<p class="' + (open ? '' : 'clamp') + '">' + fmt(n.summary) + '</p>' +
         '<div class="foot">' +
@@ -1740,6 +1999,8 @@ JS = r"""
     var p = PROD_BY_ID[id];
     if(!p){ return; }
     var isHw = !!p.model;
+    var title = p.vendor + ' ' + (p.model || p.product);
+    markViewed('product', id, title);
     var rows = [];
     function kv(k, v){ if(v){ rows.push('<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>'); } }
     if(isHw){
@@ -1755,13 +2016,18 @@ JS = r"""
     if(isHw){
       if(p.datasheet){ links.push('<a href="' + esc(p.datasheet) + '" target="_blank" rel="noopener">官方 Datasheet</a>'); }
       if(p.lifecycle){ links.push('<a href="' + esc(p.lifecycle) + '" target="_blank" rel="noopener">生命週期公告</a>'); }
-      links.push('<a href="hardware.html">硬件 Dashboard</a>');
+      links.push('<a href="hardware.html">硬件 Dashboard 首頁</a>');
     }else{
-      links.push('<a href="software.html">軟件 Dashboard</a>');
+      links.push('<a href="software.html">軟件 Dashboard 首頁</a>');
     }
-    var html = '<div class="modal-h"><p class="t">' + esc(p.vendor + ' ' + (p.model || p.product)) + '</p>' +
+    var go = p.href
+      ? '<div style="margin:0 0 12px"><a class="modal-go" href="' + esc(p.href) + '" data-hub-go' +
+        ' data-kind="product" data-id="' + esc(p._id) + '" data-title="' + esc(title) + '">' +
+        (isHw ? '在硬件 Dashboard 開啟此產品 →' : '在軟件 Dashboard 開啟此家族 →') + '</a></div>'
+      : '';
+    var html = '<div class="modal-h"><p class="t">' + esc(title) + '</p>' +
       '<button class="x" data-act="close-modal">✕</button></div>' +
-      '<div class="modal-b"><dl class="kv">' + rows.join('') + '</dl>' +
+      '<div class="modal-b">' + go + '<dl class="kv">' + rows.join('') + '</dl>' +
       (isHw && p.spec && p.spec.length ? '<div class="lab">主要規格</div><ul>' +
         p.spec.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (p.status_note ? '<div class="lab">生命週期備註</div><p style="font-size:12.8px;color:#3b4250;margin:0">' + esc(p.status_note) + '</p>' : '') +
@@ -1782,6 +2048,9 @@ JS = r"""
 
   /* ---------------- navigation from search / home ---------------- */
   function openSec(id){
+    captureScroll();
+    var ev0 = SEC_BY_ID[id];
+    markViewed('sec', id, ev0 ? ev0.title : '');
     S.secQ = ''; S.secSrc = 'all';
     $('secQ').value = '';
     setSecSeg('secSrc', 'all'); setSecSeg('secSev', 'all');
@@ -1800,6 +2069,8 @@ JS = r"""
   function openEol(id){
     var r = EOL_BY_ID[id];
     if(!r){ return; }
+    captureScroll();
+    markViewed('eol', id, r.vendor + ' ' + r.name);
     S.eolQ = ''; S.eolSrc = 'all'; S.eolStatus = 'all';
     $('eolQ').value = ''; setSecSeg('eolSrc', 'all'); setSecSeg('eolStatus', 'all');
     S.eolOpen[id] = true;
@@ -1814,6 +2085,8 @@ JS = r"""
   function openNews(id){
     var n = NEWS_BY_ID[id];
     if(!n){ return; }
+    captureScroll();
+    markViewed('news', id, n.title);
     S.newsQ = ''; S.newsCat = 'all';
     $('newsQ').value = ''; setSecSeg('newsCat', 'all');
     S.newsOpen[id] = true;
@@ -1912,9 +2185,12 @@ JS = r"""
     else if(a === 'open-news'){ openNews(act.getAttribute('data-id')); }
     else if(a === 'ev'){
       var eid = act.getAttribute('data-id');
+      var evObj = SEC_BY_ID[eid];
+      markViewed('sec', eid, evObj ? evObj.title : '');
       S.secOpen[eid] = !S.secOpen[eid];
       renderSec();
-    }else if(a === 'eol-note'){
+    }else if(a === 'back-home'){ backHome(); }
+    else if(a === 'eol-note'){
       var rid = act.getAttribute('data-id');
       S.eolOpen[rid] = !S.eolOpen[rid];
       renderEol();
@@ -1939,9 +2215,20 @@ JS = r"""
   }
 
   function init(){
+    restoreSaved();
+    try{
+      RETURN_FROM_DASH = /(\?|&)from=dashboard/.test(String((typeof location !== 'undefined' && location && location.search) || ''));
+    }catch(e){ RETURN_FROM_DASH = false; }
     buildIndex();
     document.addEventListener('click', function(ev){
       var t = ev.target;
+      /* Fix 1：由主頁直接跳去 Dashboard 內嘅產品／家族／公告——記住位置與「上次查看」再放行 */
+      var goA = (t && t.closest) ? t.closest('a[data-hub-go]') : null;
+      if(goA){
+        markViewed(goA.getAttribute('data-kind'), goA.getAttribute('data-id'), goA.getAttribute('data-title'));
+        leaveForDash();
+        return;
+      }
       // tab buttons
       var el = t;
       while(el && el !== document.body){
@@ -2021,8 +2308,25 @@ JS = r"""
     });
 
     renderHome();
+    var q0 = $('hubSearch');
+    if(q0 && q0.value !== S.hubQ){ q0.value = S.hubQ; }
+    runHub();
     hashish();
+    BOOTED = true;
+    updateBackBars();
+    syncTabsHeight();
     window.addEventListener('hashchange', hashish);
+    window.addEventListener('resize', syncTabsHeight);
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('pagehide', function(){ captureScroll(); saveState(); saveViewed(); });
+    window.addEventListener('beforeunload', function(){ captureScroll(); saveState(); saveViewed(); });
+    /* 由 Dashboard 按「返回新聞中心」回來：回到離開時嘅分頁，主頁亦還原位置 */
+    if(RETURN_FROM_DASH){
+      var st0 = storeGet(STATE_KEY);
+      var backTab = (st0 && st0.tab && TAB_IDS[st0.tab]) ? st0.tab : 'home';
+      if(backTab !== 'home'){ setTab(backTab, true, true); }
+      else { restoreHomeView(); }
+    }else if(S.homeScrollY > 0){ restoreHomeView(); }
   }
 
   if(document.readyState === 'loading'){
@@ -2164,6 +2468,10 @@ def render_html(payload):
     </section>
 
     <section id="tab-sec" class="tab">
+      <div class="backhome" id="backHome-sec" hidden>
+        <button class="backhome-btn" type="button" data-act="back-home">← 返回主頁（剛才位置）</button>
+        <span class="backhome-last" id="backHomeLast-sec"></span>
+      </div>
       <div class="lights" id="secLights">
         <span class="lab">7 日內風險</span>
         <button class="lightbtn red" id="lightBtn_red" data-act="light" data-val="red" type="button">🔴 紅燈<span class="s">7 日內未修補高危</span><span class="n" id="lightN_red">–</span></button>
@@ -2184,6 +2492,10 @@ def render_html(payload):
     </section>
 
     <section id="tab-eol" class="tab">
+      <div class="backhome" id="backHome-eol" hidden>
+        <button class="backhome-btn" type="button" data-act="back-home">← 返回主頁（剛才位置）</button>
+        <span class="backhome-last" id="backHomeLast-eol"></span>
+      </div>
       <div class="toolbar">
         <div class="q"><span>🔍</span><input id="eolQ" type="search" autocomplete="off" placeholder="搜尋產品、家族、廠商、版本線…"></div>
         {eol_src_seg}
@@ -2195,6 +2507,10 @@ def render_html(payload):
     </section>
 
     <section id="tab-news" class="tab">
+      <div class="backhome" id="backHome-news" hidden>
+        <button class="backhome-btn" type="button" data-act="back-home">← 返回主頁（剛才位置）</button>
+        <span class="backhome-last" id="backHomeLast-news"></span>
+      </div>
       <div class="toolbar">
         <div class="q"><span>🔍</span><input id="newsQ" type="search" autocomplete="off" placeholder="搜尋新聞標題、廠商、品牌…"></div>
         {news_cat_seg}
