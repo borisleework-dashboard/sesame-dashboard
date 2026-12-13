@@ -49,3 +49,24 @@ publish/publish.sh --push        # 再跑一次 sync，commit 並推送 GitHub P
 
 內容由本機每日排程更新後推送，資料來源為各廠商官方網站、Datasheet、Release Notes、
 EOL／EOS 公告，以及 Gartner／Forrester／IDC 公開報告。
+
+## 程式版本與備份（每次改完程式必做）
+
+改完任何程式（`scripts/`、`publish/`、`checks/`、`dashboard/build/`、
+`dashboard/software-build/`、`dashboard/build-compatible-xlsx.py`）之後跑一次：
+
+```bash
+python3 scripts/backup_programs.py          # 有改動才升版＋打包上傳 Google Drive
+python3 scripts/backup_programs.py --check  # 只想睇有無未備份改動
+```
+
+- 版本號：每個程式檔各自有版本（`1.0.0` → `1.0.1` …），內容（SHA-256）一變就遞增，
+  `bundle_version` 同步遞增；檔案內若有 `__version__ = "..."` 標記會自動改寫成新版本號。
+- 備份：全部程式檔打包成 `sesame-programs-v<bundle>-<YYYYMMDD-HHMM>.zip`，上傳到
+  Google Drive 的 **IT_Program_Backups**（`15PqzSiu1pWR2MygV4BHFRe-HCo29s2xz`），
+  上傳後核對 MD5；雲端與本機（`work/program-backups/`）都只保留最新 **10** 個版本。
+- 版本紀錄：`scripts/program_versions.json`（bundle_version、每個檔案的版本／SHA-256／
+  大小、最近 20 次備份歷史），Drive 上亦有一份最新副本可即時查閱。
+- 首頁頂部「更新 … · 程式 v1.0.x」顯示的就是 `bundle_version`。
+- 其他指令：`--init`（重建 v1.0.0 基準）、`--force`（無改動也備份）、`--dry-run`（預覽）、
+  `--self-test`（驗證保留 10 個的刪除邏輯）。

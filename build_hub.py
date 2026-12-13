@@ -21,6 +21,8 @@
 
 from __future__ import annotations
 
+__version__ = "1.0.0"
+
 import datetime as dt
 import importlib.util
 import json
@@ -43,6 +45,19 @@ RECENT_FROM = TODAY - dt.timedelta(days=RECENT_DAYS)
 
 OUT_PATH = os.path.join(HERE, "index.html")
 HUB_EXTRA = os.path.join(DASH, "hub-extra.json")
+PROGRAM_STATE = os.path.join(ROOT, "scripts", "program_versions.json")
+
+
+def program_version() -> str:
+    """程式版本：讀 scripts/program_versions.json 的 bundle_version；讀不到就用本檔 __version__。"""
+    try:
+        with open(PROGRAM_STATE, encoding="utf-8") as fh:
+            v = (json.load(fh) or {}).get("bundle_version") or ""
+        if str(v).strip():
+            return str(v).strip().lstrip("vV")
+    except (OSError, ValueError):
+        pass
+    return __version__
 
 # --------------------------------------------------------------------------
 # 深層連結：新聞中心 → 兩個 Dashboard 內嘅「同一件產品／同一宗資安事件」
@@ -882,6 +897,7 @@ def build_payload():
 
     meta = {
         "built": NOW.strftime("%Y-%m-%d %H:%M HKT"),
+        "prog_version": program_version(),
         "today": TODAY.isoformat(),
         "today_ms": int(dt.datetime(TODAY.year, TODAY.month, TODAY.day,
                                     tzinfo=dt.timezone.utc).timestamp() * 1000),
@@ -2409,7 +2425,7 @@ def render_html(payload):
       </div>
     </div>
     <div class="topline">
-      <span class="stamp">更新 <b>{meta['built']}</b></span>
+      <span class="stamp">更新 <b>{meta['built']}</b> · 程式 v{meta['prog_version']}</span>
       <button class="chkbtn" id="chkBtn" type="button">🔄 檢查更新</button>
       <span class="chkmsg" id="chkMsg" role="status" aria-live="polite" hidden></span>
     </div>
@@ -2524,7 +2540,7 @@ def render_html(payload):
     <b>資料來源：</b>硬件 {hw['products']} 款（查證 {hw['verified'] or '—'}）· 軟件 {sw['families']} 家族（查證 {sw['verified'] or '—'}）·
     硬件資安 {hw['security']} 宗 · 軟件資安 {sw['security']} 宗 · 庫外補充 {meta['ext']['security']} 宗。
     <br>{meta['note']}
-    <br>頁面產生時間：{meta['built']}｜由 <span class="mono">publish/build_hub.py</span> 自動產生，請勿直接編輯本檔。
+    <br>頁面產生時間：{meta['built']}｜程式 v{meta['prog_version']}｜由 <span class="mono">publish/build_hub.py</span> 自動產生，請勿直接編輯本檔。
   </footer>
 </div>
 

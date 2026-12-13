@@ -5,6 +5,8 @@
 來源永遠係 dashboard/ 內兩個 HTML（單一真相），publish/ 內嘅副本由本script覆寫；
 index.html 由 build_hub.py 用 dashboard/ 嘅資料檔即時產生，唔會喺其他地方另存副本。
 """
+__version__ = "1.0.0"
+
 import os
 import shutil
 import sys
