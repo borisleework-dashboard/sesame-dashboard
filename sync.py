@@ -5,7 +5,7 @@
 來源永遠係 dashboard/ 內兩個 HTML（單一真相），publish/ 內嘅副本由本script覆寫；
 index.html 由 build_hub.py 用 dashboard/ 嘅資料檔即時產生，唔會喺其他地方另存副本。
 """
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 import os
 import shutil
@@ -34,9 +34,17 @@ def main() -> None:
             raise SystemExit(f"缺少來源檔：{sp}")
         shutil.copy2(sp, os.path.join(HERE, href))
 
-    # 首頁：4-Tab 新聞中心（硬件 × 軟件 × 資安 × EOL/EOS × 業界新聞）
+    # 計數機網頁版：由即時資料庫產生 publish/calculator.html
     if HERE not in sys.path:
         sys.path.insert(0, HERE)
+    try:
+        import build_calculator
+        build_calculator.build_calculator()
+    except Exception as exc:  # noqa: BLE001 - 計數機失敗唔應該阻住 Dashboard 發佈
+        print(f"[sync] 警告：build_calculator 產生計數機失敗（{exc}）；calculator.html 維持上一版。",
+              file=sys.stderr)
+
+    # 首頁：4-Tab 新聞中心（硬件 × 軟件 × 資安 × EOL/EOS × 業界新聞）
     try:
         import build_hub
         build_hub.build_hub()
@@ -46,7 +54,7 @@ def main() -> None:
 
     open(os.path.join(HERE, ".nojekyll"), "w").close()
     built = datetime.now(HKT).strftime("%Y-%m-%d %H:%M HKT")
-    print(f"已更新 {HERE}（2 個 dashboard 副本、index.html 新聞中心、.nojekyll）— {built}")
+    print(f"已更新 {HERE}（2 個 dashboard 副本、calculator.html、index.html 新聞中心、.nojekyll）— {built}")
 
 
 if __name__ == "__main__":

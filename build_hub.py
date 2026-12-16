@@ -21,7 +21,7 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 import datetime as dt
 import importlib.util
@@ -824,19 +824,23 @@ def build_eol_rows(products, families):
 # --------------------------------------------------------------------------
 
 def dashboard_cards(hw_count, sw_families, sw_versions, hw_news, sw_news,
-                    hw_sec, sw_sec, hw_families):
+                    hw_sec, sw_sec, hw_families, sw_editions=588):
     cards = []
     specs = [
-        ("hardware.html", "企業 IT 硬件 Dashboard",
+        ("hardware.html", "Dashboard", False, "企業 IT 硬件 Dashboard",
          "最新消息 × 規格 × 生命週期 × 全頁對比 × Gartner／Forrester／IDC 版圖 × 資安事件",
          f"{hw_count} 款產品 · 9 大類別 · {hw_families} 個 OS／韌體家族 · {hw_news} 則消息 · {hw_sec} 宗資安事件",
          "Gartner 32 份 · Forrester 10 份 · IDC 11 份｜每日 08:30 更新"),
-        ("software.html", "企業軟件 Dashboard",
+        ("software.html", "Dashboard", False, "企業軟件 Dashboard",
          "最新消息 × 規格 × 生命週期（EOL／EOS） × 5＋5 版本與授權 × 市場版圖 × 資安事件",
          f"{sw_families} 個家族 · 12 類別 · {sw_versions:,} 條版本 · {sw_news} 則消息 · {sw_sec} 宗資安事件",
-         "5＋5 版本與授權 · Editions 588｜每日 08:30 更新"),
+         f"5＋5 版本與授權 · Editions {sw_editions}｜每日 08:30 更新"),
+        ("calculator.html", "小工具", True, "⚖️ IT 選型與授權計數機",
+         "Microsoft 2027 地端加價試算 × 軟件授權計算與並列對比 × 硬件規格與生命週期選型",
+         f"{sw_families} 個軟件家族 · {sw_editions:,} 個 Editions · {hw_count} 款硬件｜共用即時資料庫",
+         "本地試算 · 支援貨幣匯率與釘選對比｜每日 08:30 同步"),
     ]
-    for href, title, desc, stats, meta in specs:
+    for href, tag, wide, title, desc, stats, meta in specs:
         path = os.path.join(HERE, href)
         if os.path.exists(path):
             mtime = dt.datetime.fromtimestamp(os.path.getmtime(path), HKT)
@@ -845,7 +849,7 @@ def dashboard_cards(hw_count, sw_families, sw_versions, hw_news, sw_news,
             size_txt = f"{size:.1f} MB"
         else:
             updated, size_txt = "未同步", "—"
-        cards.append({"href": href, "title": title, "desc": desc,
+        cards.append({"href": href, "tag": tag, "wide": wide, "title": title, "desc": desc,
                       "stats": stats, "meta": meta,
                       "updated": updated, "size": size_txt})
     return cards
@@ -926,7 +930,8 @@ def build_payload():
         "eol_near": len([r for r in eol_rows if "NEAR90" in r["flags"]]),
         "dashboards": dashboard_cards(len(products), len(families), sw_versions,
                                       len(hw_news), len(sw_news),
-                                      len(hw_events), len(sw_events), hw_families),
+                                      len(hw_events), len(sw_events), hw_families,
+                                      sum(len(f.get("editions") or []) for f in families)),
         "categories": list(NEWS_CATEGORY.items()),
         "sev_labels": SEV_LABEL,
         "src_labels": SRC_LABEL,
@@ -1159,6 +1164,7 @@ article.ev.is-last-viewed,article.eol.is-last-viewed,article.news.is-last-viewed
 a.dcard{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   padding:16px 17px 14px;color:inherit;box-shadow:var(--shadow);transition:transform .12s,border-color .12s}
 a.dcard:hover{transform:translateY(-2px);border-color:#c7d2e5;text-decoration:none}
+@media(min-width:720px){a.dcard.dcard-wide{grid-column:1 / -1}}
 a.dcard .tag{display:inline-block;font-size:11px;font-weight:650;color:var(--blue);background:var(--blue-soft);
   border-radius:999px;padding:2px 9px;margin-bottom:9px}
 a.dcard .t{font-size:16px;font-weight:750;margin:0 0 4px}
@@ -1770,8 +1776,8 @@ JS = r"""
     setText('cntNews', M.industry_total);
 
     var cards = M.dashboards.map(function(c){
-      return '<a class="dcard" href="' + esc(c.href) + '">' +
-        '<span class="tag">Dashboard</span>' +
+      return '<a class="dcard' + (c.wide ? ' dcard-wide' : '') + '" href="' + esc(c.href) + '">' +
+        '<span class="tag">' + esc(c.tag || 'Dashboard') + '</span>' +
         '<p class="t">' + esc(c.title) + '</p>' +
         '<p class="d">' + esc(c.desc) + '</p>' +
         '<p class="s">' + esc(c.stats) + '</p>' +
