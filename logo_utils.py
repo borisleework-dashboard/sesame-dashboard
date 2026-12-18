@@ -79,7 +79,16 @@ LOGO_CSS_DARK = r"""
 .vlogo-fb.md{width:20px;height:20px;font-size:11px;border-radius:5px}
 .vlogo-fb.lg{width:26px;height:26px;font-size:13px;border-radius:6px}
 .logo-pair{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.origin-tag{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:500;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.25);color:#cbd5e1;white-space:nowrap;line-height:1.4;vertical-align:middle}
 """
+
+ORIGINS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dashboard", "vendor_origins.json")
+
+def load_origins():
+    if os.path.exists(ORIGINS_PATH):
+        with open(ORIGINS_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {}
 
 def load_manifest():
     if os.path.exists(MANIFEST_PATH):
@@ -94,10 +103,12 @@ def build_logo_js():
     for slug, info in manifest.items():
         compact[slug] = [info.get("domain", ""), info.get("label", slug), info.get("color", "#334155"), 1 if info.get("file") else 0]
     manifest_json = json.dumps(compact, ensure_ascii=False, separators=(",", ":"))
+    origins_json = json.dumps(load_origins(), ensure_ascii=False, separators=(",", ":"))
 
     return f"""
 (function(){{
   var M = {manifest_json};
+  var ORIGINS = {origins_json};
   // Ordered keyword rules: product-specific first, then vendor names
   var PROD_RULES = [
     ['esxi','vmware'],['vsphere','vmware'],['vcf','vmware'],['vcenter','vmware'],['vmware','vmware'],
@@ -194,5 +205,19 @@ def build_logo_js():
     return window.sesameLogoImg(sP ? product : (vendor || product), cls, (vendor && product) ? (vendor + ' · ' + product) : (vendor || product));
   }};
   window.sesameLogoSlug = findSlug;
+  window.sesameOrigin = function(vendor){{
+    var v = String(vendor||'').replace(/^\\s+|\\s+$/g,'');
+    if(!v) return '';
+    if(ORIGINS[v]) return ORIGINS[v];
+    var vl = v.toLowerCase();
+    for(var k in ORIGINS){{
+      if(Object.prototype.hasOwnProperty.call(ORIGINS, k) && k.toLowerCase() === vl) return ORIGINS[k];
+    }}
+    return '';
+  }};
+  window.sesameOriginTag = function(vendor){{
+    var o = window.sesameOrigin(vendor);
+    return o ? '<span class="origin-tag" title="廠商所在地：' + escA(o) + '">' + escA(o) + '</span>' : '';
+  }};
 }})();
 """

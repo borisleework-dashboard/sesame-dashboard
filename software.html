@@ -1171,6 +1171,7 @@ article.p-card.red-alert h4{color:#ffd7dc}
 .vlogo-fb{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;color:#fff;font-size:9.5px;font-weight:800;line-height:1;flex:0 0 auto}
 .vlogo-fb.md{width:20px;height:20px;font-size:11px;border-radius:5px}
 .vlogo-fb.lg{width:26px;height:26px;font-size:13px;border-radius:6px}
+.origin-tag{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:500;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.25);color:#cbd5e1;white-space:nowrap;line-height:1.4;vertical-align:middle}
 .logo-pair{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
 
 
@@ -1181,6 +1182,7 @@ article.p-card.red-alert h4{color:#ffd7dc}
 .vlogo-fb.md{width:20px;height:20px;font-size:11px;border-radius:5px}
 .vlogo-fb.lg{width:26px;height:26px;font-size:13px;border-radius:6px}
 .logo-pair{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.origin-tag{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:500;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.25);color:#cbd5e1;white-space:nowrap;line-height:1.4;vertical-align:middle}
 
 </style>
 </head>
@@ -1261,6 +1263,7 @@ article.p-card.red-alert h4{color:#ffd7dc}
         </div>
         <div class="f-row ctrl-row">
           <select id="vendorSelect" aria-label="廠商篩選"></select>
+          <select id="originSelect" aria-label="廠商所在地篩選"></select>
           <select id="statusSelect" aria-label="生命週期狀態篩選"></select>
           <select id="deploySelect" aria-label="部署形態篩選"></select>
           <select id="priceSelect" aria-label="牌價模式篩選"></select>
@@ -1468,6 +1471,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
 
 (function(){
   var M = {"a10":["a10networks.com","A10 Networks","#1d4ed8",1],"abnormal":["abnormalsecurity.com","Abnormal AI","#0f172a",1],"acronis":["acronis.com","Acronis","#1d4ed8",1],"adaptiva":["adaptiva.com","Adaptiva","#0284c7",1],"adobe":["adobe.com","Adobe","#dc2626",1],"ale":["al-enterprise.com","ALE","#4f46e5",1],"alliedtelesis":["alliedtelesis.com","Allied Telesis","#0f766e",1],"almalinux":["almalinux.org","AlmaLinux","#0f172a",1],"android":["android.com","Android","#16a34a",1],"ansible":["ansible.com","Ansible","#0f172a",1],"apache":["httpd.apache.org","Apache HTTP","#be123c",1],"apple":["apple.com","Apple","#334155",1],"arista":["arista.com","Arista Networks","#1e40af",1],"array":["arraynetworks.com","Array Networks","#0369a1",1],"aruba":["arubanetworks.com","HPE Aruba","#ea580c",1],"barracuda":["barracuda.com","Barracuda","#0284c7",1],"beyondtrust":["beyondtrust.com","BeyondTrust","#dc2626",1],"bitdefender":["bitdefender.com","Bitdefender","#dc2626",1],"bmc":["bmc.com","BMC","#ea580c",1],"broadcom":["broadcom.com","Broadcom","#b91c1c",1],"canonical":["ubuntu.com","Canonical / Ubuntu","#ea580c",1],"checkpoint":["checkpoint.com","Check Point","#be123c",1],"chrome":["google.com","Google Chrome","#2563eb",1],"chronosphere":["chronosphere.io","Chronosphere","#2563eb",1],"cisco":["cisco.com","Cisco","#0284c7",1],"citrix":["citrix.com","Citrix","#0f172a",1],"claris":["claris.com","Claris FileMaker","#0284c7",1],"cloudera":["cloudera.com","Cloudera","#ea580c",1],"cloudflare":["cloudflare.com","Cloudflare","#ea580c",1],"cohesity":["cohesity.com","Cohesity","#16a34a",1],"commvault":["commvault.com","Commvault","#dc2626",1],"controlup":["controlup.com","ControlUp","#2563eb",1],"coralogix":["coralogix.com","Coralogix","#0f766e",1],"couchbase":["couchbase.com","Couchbase","#dc2626",1],"crowdstrike":["crowdstrike.com","CrowdStrike","#dc2626",1],"cyberark":["cyberark.com","CyberArk","#1e3a8a",1],"darktrace":["darktrace.com","Darktrace","#0f172a",1],"databricks":["databricks.com","Databricks","#dc2626",1],"datadog":["datadoghq.com","Datadog","#6d28d9",1],"ddn":["ddn.com","DDN","#b91c1c",1],"debian":["debian.org","Debian","#be123c",1],"delinea":["delinea.com","Delinea","#16a34a",1],"dell":["dell.com","Dell Technologies","#0369a1",1],"docker":["docker.com","Docker","#0284c7",1],"drupal":["drupal.org","Drupal","#0284c7",1],"druva":["druva.com","Druva","#0284c7",1],"dynatrace":["dynatrace.com","Dynatrace","#16a34a",1],"edb":["enterprisedb.com","EDB","#ea580c",1],"edgecore":["edge-core.com","Edgecore","#2563eb",1],"elastic":["elastic.co","Elastic","#0284c7",1],"ericsson":["cradlepoint.com","Ericsson Cradlepoint","#0f172a",1],"eset":["eset.com","ESET","#0f766e",1],"everpure":["purestorage.com","Everpure / Pure Storage","#ea580c",1],"exabeam":["exabeam.com","Exabeam","#16a34a",1],"extreme":["extremenetworks.com","Extreme Networks","#6d28d9",1],"f5":["f5.com","F5","#dc2626",1],"firstup":["firstup.io","Firstup","#4f46e5",1],"flipai":["flipapp.de","Flip","#2563eb",1],"forcepoint":["forcepoint.com","Forcepoint","#0f766e",1],"fortinet":["fortinet.com","Fortinet","#dc2626",1],"fortra":["fortra.com","Fortra","#0f172a",1],"fs":["fs.com","FS","#0284c7",1],"github":["github.com","GitHub","#0f172a",1],"gitlab":["about.gitlab.com","GitLab","#ea580c",1],"google":["google.com","Google","#2563eb",1],"grafana":["grafana.com","Grafana Labs","#ea580c",1],"graylog":["graylog.org","Graylog","#dc2626",1],"gurucul":["gurucul.com","Gurucul","#0369a1",1],"h3c":["h3c.com","H3C","#dc2626",1],"hcl":["hcltechsw.com","HCLSoftware","#1d4ed8",1],"hillstone":["hillstonenet.com","Hillstone","#1d4ed8",1],"hitachi":["hitachivantara.com","Hitachi Vantara","#b91c1c",1],"hp":["hp.com","HP Inc.","#0284c7",1],"hpe":["hpe.com","HPE","#059669",1],"huawei":["huawei.com","Huawei","#dc2626",1],"hycu":["hycu.com","HYCU","#16a34a",1],"ibm":["ibm.com","IBM","#1d4ed8",1],"ieit":["ieisystem.com","IEIT Systems","#0369a1",1],"infinidat":["infinidat.com","Infinidat","#0f766e",1],"ironscales":["ironscales.com","IRONSCALES","#0284c7",1],"iru":["kandji.io","Iru / Kandji","#4f46e5",1],"ivanti":["ivanti.com","Ivanti","#dc2626",1],"ivanti_epmm":["ivanti.com","Ivanti","#dc2626",1],"jamf":["jamf.com","Jamf","#475569",1],"jumpcloud":["jumpcloud.com","JumpCloud","#16a34a",1],"juniper":["juniper.net","Juniper Networks","#0f766e",1],"keepit":["keepit.com","Keepit","#0f766e",1],"kemp":["kemptechnologies.com","Progress Kemp","#16a34a",1],"keycloak":["keycloak.org","Keycloak","#0284c7",1],"knowbe4":["knowbe4.com","KnowBe4","#ea580c",1],"kubernetes":["kubernetes.io","Kubernetes","#2563eb",1],"lakeside":["lakesidesoftware.com","Lakeside","#0284c7",1],"lenovo":["lenovo.com","Lenovo","#dc2626",1],"libracyber":["libraesva.com","Libraesva","#1d4ed8",1],"libreoffice":["libreoffice.org","LibreOffice","#16a34a",1],"linux":["kernel.org","Linux Kernel","#334155",1],"loadbalancer":["loadbalancer.org","Loadbalancer.org","#2563eb",1],"logicmonitor":["logicmonitor.com","LogicMonitor","#0284c7",1],"manageengine":["manageengine.com","ManageEngine","#16a34a",1],"mariadb":["mariadb.com","MariaDB","#0369a1",1],"microsoft":["microsoft.com","Microsoft","#0284c7",1],"mikrotik":["mikrotik.com","MikroTik","#334155",1],"mimecast":["mimecast.com","Mimecast","#1d4ed8",1],"mongodb":["mongodb.com","MongoDB","#16a34a",1],"netapp":["netapp.com","NetApp","#0284c7",1],"netgear":["netgear.com","NETGEAR","#334155",1],"netscaler":["netscaler.com","NetScaler","#0f172a",1],"newrelic":["newrelic.com","New Relic","#0f766e",1],"nexthink":["nexthink.com","Nexthink","#dc2626",1],"nextjs":["nextjs.org","Next.js","#0f172a",1],"nginx":["nginx.org","NGINX","#16a34a",1],"ninjaone":["ninjaone.com","NinjaOne","#0284c7",1],"nodejs":["nodejs.org","Node.js","#16a34a",1],"nokia":["nokia.com","Nokia","#1d4ed8",1],"nutanix":["nutanix.com","Nutanix","#4f46e5",1],"nvidia":["nvidia.com","NVIDIA","#16a34a",1],"okta":["okta.com","Okta","#1d4ed8",1],"omnissa":["omnissa.com","Omnissa","#4f46e5",1],"onlyoffice":["onlyoffice.com","ONLYOFFICE","#ea580c",1],"oracle":["oracle.com","Oracle","#dc2626",1],"paessler":["paessler.com","Paessler","#0284c7",1],"paloaltonetworks":["paloaltonetworks.com","Palo Alto Networks","#ea580c",1],"peplink":["peplink.com","Peplink","#0284c7",1],"php":["php.net","PHP","#4f46e5",1],"pingidentity":["pingidentity.com","Ping Identity","#be123c",1],"postgresql":["postgresql.org","PostgreSQL","#1d4ed8",1],"proofpoint":["proofpoint.com","Proofpoint","#0f172a",1],"proxmox":["proxmox.com","Proxmox","#ea580c",1],"python":["python.org","Python","#2563eb",1],"radware":["radware.com","Radware","#2563eb",1],"rapid7":["rapid7.com","Rapid7","#ea580c",1],"redhat":["redhat.com","Red Hat","#dc2626",1],"redis":["redis.io","Redis","#dc2626",1],"retarus":["retarus.com","Retarus","#0f172a",1],"riverbed":["riverbed.com","Riverbed","#ea580c",1],"rockylinux":["rockylinux.org","Rocky Linux","#16a34a",1],"rpost":["rpost.com","RPost","#dc2626",1],"rubrik":["rubrik.com","Rubrik","#0f766e",1],"ruckus":["ruckusnetworks.com","RUCKUS","#ea580c",1],"ruijie":["ruijienetworks.com","Ruijie","#0284c7",1],"sailpoint":["sailpoint.com","SailPoint","#0284c7",1],"sangfor":["sangfor.com","Sangfor","#0369a1",1],"sap":["sap.com","SAP","#0284c7",1],"scality":["scality.com","Scality","#0f766e",1],"sciencelogic":["sciencelogic.com","ScienceLogic","#0284c7",1],"sentinelone":["sentinelone.com","SentinelOne","#6d28d9",1],"servicenow":["servicenow.com","ServiceNow","#16a34a",1],"snowflake":["snowflake.com","Snowflake","#0284c7",1],"solarwinds":["solarwinds.com","SolarWinds","#ea580c",1],"sonic":["sonic-net.github.io","SONiC","#0284c7",0],"sonicwall":["sonicwall.com","SonicWall","#ea580c",1],"sophos":["sophos.com","Sophos","#1d4ed8",1],"soti":["soti.net","SOTI","#0284c7",1],"splunk":["splunk.com","Splunk","#16a34a",1],"staffbase":["staffbase.com","Staffbase","#2563eb",1],"sublime":["sublime.security","Sublime Security","#0f172a",1],"sumologic":["sumologic.com","Sumo Logic","#1d4ed8",1],"supermicro":["supermicro.com","Supermicro","#0f766e",1],"suse":["suse.com","SUSE","#16a34a",1],"tanium":["tanium.com","Tanium","#dc2626",1],"teamviewer":["teamviewer.com","TeamViewer","#0284c7",1],"terraform":["terraform.io","Terraform","#6d28d9",1],"transmit":["transmitsecurity.com","Transmit Security","#0f172a",1],"trellix":["trellix.com","Trellix","#2563eb",1],"trendmicro":["trendmicro.com","Trend Micro","#dc2626",1],"ubiquiti":["ui.com","Ubiquiti","#0284c7",1],"varonis":["varonis.com","Varonis","#dc2626",1],"vastdata":["vastdata.com","VAST Data","#0f172a",1],"veeam":["veeam.com","Veeam","#16a34a",1],"versa":["versa-networks.com","Versa Networks","#2563eb",1],"vmware":["vmware.com","VMware","#0284c7",1],"watchguard":["watchguard.com","WatchGuard","#dc2626",1],"windows":["microsoft.com","Windows","#0284c7",1],"workjam":["workjam.com","WorkJam","#2563eb",1],"xfusion":["xfusion.com","xFusion","#ea580c",0],"zabbix":["zabbix.com","Zabbix","#dc2626",1],"zimbra":["zimbra.com","Zimbra","#0284c7",1],"zoom":["zoom.us","Zoom","#2563eb",1]};
+  var ORIGINS = {"A10 Networks":"🇺🇸 美國","Abnormal AI":"🇺🇸 美國","Adaptiva":"🇺🇸 美國","AlmaLinux":"🇺🇸 美國","Apple":"🇺🇸 美國","Arista Networks":"🇺🇸 美國","Array Networks":"🇺🇸 美國","BMC":"🇺🇸 美國","Barracuda Networks":"🇺🇸 美國","BeyondTrust":"🇺🇸 美國","Broadcom":"🇺🇸 美國","Chronosphere":"🇺🇸 美國","Cisco":"🇺🇸 美國","Citrix":"🇺🇸 美國","Cloudera":"🇺🇸 美國","Cloudflare":"🇺🇸 美國","Cohesity":"🇺🇸 美國","Commvault":"🇺🇸 美國","ControlUp":"🇺🇸 美國","Couchbase":"🇺🇸 美國","CrowdStrike":"🇺🇸 美國","DDN":"🇺🇸 美國","Databricks":"🇺🇸 美國","Datadog":"🇺🇸 美國","Delinea":"🇺🇸 美國","Dell":"🇺🇸 美國","Dell Technologies":"🇺🇸 美國","Druva":"🇺🇸 美國","EDB":"🇺🇸 美國","Everpure（前 Pure Storage）":"🇺🇸 美國","Exabeam":"🇺🇸 美國","Extreme Networks":"🇺🇸 美國","F5":"🇺🇸 美國","Firstup":"🇺🇸 美國","Forcepoint":"🇺🇸 美國","Fortinet":"🇺🇸 美國","Fortra":"🇺🇸 美國","Google":"🇺🇸 美國","Grafana Labs":"🇺🇸 美國","Graylog":"🇺🇸 美國","Gurucul":"🇺🇸 美國","HP Inc.":"🇺🇸 美國","HPE":"🇺🇸 美國","HPE Aruba Networking":"🇺🇸 美國","HPE Networking":"🇺🇸 美國","HPE（Juniper Mist）":"🇺🇸 美國","HYCU":"🇺🇸 美國","IBM":"🇺🇸 美國","Iru":"🇺🇸 美國","Ivanti":"🇺🇸 美國","Jamf":"🇺🇸 美國","JumpCloud":"🇺🇸 美國","Juniper Networks":"🇺🇸 美國","KnowBe4":"🇺🇸 美國","Lakeside Software":"🇺🇸 美國","LogicMonitor":"🇺🇸 美國","Microsoft":"🇺🇸 美國","MongoDB":"🇺🇸 美國","NVIDIA":"🇺🇸 美國","NetApp":"🇺🇸 美國","NetScaler (Citrix / Cloud Software Group)":"🇺🇸 美國","Netgear":"🇺🇸 美國","New Relic":"🇺🇸 美國","NinjaOne":"🇺🇸 美國","Nutanix":"🇺🇸 美國","Okta":"🇺🇸 美國","Omnissa":"🇺🇸 美國","Oracle":"🇺🇸 美國","Palo Alto Networks":"🇺🇸 美國","Ping Identity":"🇺🇸 美國","Proofpoint":"🇺🇸 美國","RPost":"🇺🇸 美國","RUCKUS Networks":"🇺🇸 美國","Rapid7":"🇺🇸 美國","Red Hat":"🇺🇸 美國","Riverbed":"🇺🇸 美國","Rocky Linux":"🇺🇸 美國","Rubrik":"🇺🇸 美國","SailPoint":"🇺🇸 美國","ScienceLogic":"🇺🇸 美國","SentinelOne":"🇺🇸 美國","ServiceNow":"🇺🇸 美國","Snowflake":"🇺🇸 美國","SolarWinds":"🇺🇸 美國","SonicWall":"🇺🇸 美國","Splunk":"🇺🇸 美國","Sublime Security":"🇺🇸 美國","Sumo Logic":"🇺🇸 美國","Supermicro":"🇺🇸 美國","Tanium":"🇺🇸 美國","Trellix":"🇺🇸 美國","Ubiquiti":"🇺🇸 美國","VAST Data":"🇺🇸 美國","VMware":"🇺🇸 美國","Versa Networks":"🇺🇸 美國","WatchGuard":"🇺🇸 美國","Zimbra":"🇺🇸 美國","Zoom":"🇺🇸 美國","FS":"🇨🇳 中國","H3C":"🇨🇳 中國","H3C（新華三）":"🇨🇳 中國","Hillstone Networks":"🇨🇳 中國","Huawei":"🇨🇳 中國","Huawei（華為）":"🇨🇳 中國","IEIT Systems（浪潮）":"🇨🇳 中國","Lenovo":"🇨🇳 中國／香港","Ruijie（銳捷）":"🇨🇳 中國","Sangfor (深信服)":"🇨🇳 中國","Sangfor（深信服）":"🇨🇳 中國","xFusion（原 Huawei）":"🇨🇳 中國","Peplink":"🇭🇰 香港","Edgecore Networks":"🇹🇼 台灣","Allied Telesis":"🇯🇵 日本","Hitachi Vantara":"🇯🇵 日本／🇺🇸 美國","Trend Micro":"🇯🇵 日本／🇹🇼 台灣","Check Point":"🇮🇱 以色列","Check Point Software Technologies":"🇮🇱 以色列","Coralogix":"🇮🇱 以色列／🇺🇸 美國","CyberArk":"🇮🇱 以色列","IRONSCALES":"🇮🇱 以色列","Infinidat":"🇮🇱 以色列／🇺🇸 美國","Radware":"🇮🇱 以色列","Transmit Security":"🇮🇱 以色列","Varonis":"🇺🇸 美國／🇮🇱 以色列","Canonical":"🇬🇧 英國","Darktrace":"🇬🇧 英國","Loadbalancer.org":"🇬🇧 英國","Mimecast":"🇬🇧 英國","Sophos":"🇬🇧 英國","Flip AI":"🇩🇪 德國","Paessler":"🇩🇪 德國","Retarus":"🇩🇪 德國","SUSE":"🇩🇪 德國","Staffbase":"🇩🇪 德國","TeamViewer":"🇩🇪 德國","The Document Foundation":"🇩🇪 德國","ALE (Alcatel-Lucent Enterprise)":"🇫🇷 法國","Scality":"🇫🇷 法國","LibraCyber":"🇮🇹 義大利","Acronis":"🇨🇭 瑞士／🇸🇬 新加坡","Nexthink":"🇨🇭 瑞士","Veeam":"🇺🇸 美國／🇨🇭 瑞士","Dynatrace":"🇦🇹 奧地利／🇺🇸 美國","Proxmox":"🇦🇹 奧地利","Elastic":"🇳🇱 荷蘭／🇺🇸 美國","Nokia":"🇫🇮 芬蘭","MariaDB":"🇫🇮 芬蘭","Ericsson（Cradlepoint）":"🇸🇪 瑞典／🇺🇸 美國","Keepit":"🇩🇰 丹麥","MikroTik":"🇱🇻 拉脫維亞","ONLYOFFICE":"🇱🇻 拉脫維亞","Zabbix":"🇱🇻 拉脫維亞","ESET":"🇸🇰 斯洛伐克","Bitdefender":"🇷🇴 羅馬尼亞","SOTI":"🇨🇦 加拿大","WorkJam":"🇨🇦 加拿大","HCLSoftware":"🇮🇳 印度","ManageEngine":"🇮🇳 印度","Debian":"🌐 全球社群","Progress Kemp":"🇺🇸 美國"};
   // Ordered keyword rules: product-specific first, then vendor names
   var PROD_RULES = [
     ['esxi','vmware'],['vsphere','vmware'],['vcf','vmware'],['vcenter','vmware'],['vmware','vmware'],
@@ -1564,6 +1568,20 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     return window.sesameLogoImg(sP ? product : (vendor || product), cls, (vendor && product) ? (vendor + ' · ' + product) : (vendor || product));
   };
   window.sesameLogoSlug = findSlug;
+  window.sesameOrigin = function(vendor){
+    var v = String(vendor||'').replace(/^\s+|\s+$/g,'');
+    if(!v) return '';
+    if(ORIGINS[v]) return ORIGINS[v];
+    var vl = v.toLowerCase();
+    for(var k in ORIGINS){
+      if(Object.prototype.hasOwnProperty.call(ORIGINS, k) && k.toLowerCase() === vl) return ORIGINS[k];
+    }
+    return '';
+  };
+  window.sesameOriginTag = function(vendor){
+    var o = window.sesameOrigin(vendor);
+    return o ? '<span class="origin-tag" title="廠商所在地：' + escA(o) + '">' + escA(o) + '</span>' : '';
+  };
 })();
 
 /* ============================================================
@@ -1796,7 +1814,8 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
   }
 
   function fieldsOf(p) {
-    var bits = [p.vendor, p.product, CAT_ZH[p.category] || p.category, p.category,
+    var orig = window.sesameOrigin ? window.sesameOrigin(p.vendor) : '';
+    var bits = [p.vendor, orig, p.product, CAT_ZH[p.category] || p.category, p.category,
                 p.deployment, p.licensing_model, p.licensing_metric, p.billing_model,
                 p.eol_status, p.status_note, p.latest_version, p.next_version, p.notes, p.coverage_note]
       .concat(p.supported_platforms || [], p.aliases || [], p.key_highlights || [],
@@ -1952,6 +1971,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     status: 'All',
     deploy: 'All',
     vendor: 'All',
+    origin: 'All',
     price: 'All',
     billing: 'All',
     coverage: 'All',
@@ -2038,6 +2058,10 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     if (state.deploy !== 'All' && p.deployment !== state.deploy) { return false; }
     if (state.vendor !== 'All' && p.vendor !== state.vendor &&
         (p.aliases || []).indexOf(state.vendor) < 0) { return false; }
+    if (state.origin !== 'All') {
+      var po = window.sesameOrigin ? window.sesameOrigin(p.vendor) : '';
+      if (po !== state.origin) { return false; }
+    }
     if (state.price !== 'All' && !priceHas(p, state.price)) { return false; }
     if (state.billing !== 'All' && billingClass(p) !== state.billing) { return false; }
     if (state.coverage !== 'All' && p.version_coverage !== state.coverage) { return false; }
@@ -2457,6 +2481,21 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
   function renderSelects() {
     var vs = byId('vendorSelect');
     if (vs) { vs.innerHTML = vendorOptionHTML(state.vendor, '所有廠商'); vs.value = state.vendor; }
+    var os = byId('originSelect');
+    if (os) {
+      var omap = {}, i;
+      for (i = 0; i < PRODUCTS.length; i++) {
+        var o = window.sesameOrigin ? window.sesameOrigin(PRODUCTS[i].vendor) : '';
+        if (o) { omap[o] = (omap[o] || 0) + 1; }
+      }
+      var okeys = Object.keys(omap).sort(function (a, b) { return omap[b] - omap[a] || (a < b ? -1 : 1); });
+      var oh = ['<option value="All">所有所在地（' + okeys.length + '）</option>'];
+      for (i = 0; i < okeys.length; i++) {
+        oh.push('<option value="' + esc(okeys[i]) + '">' + esc(okeys[i]) + '（' + omap[okeys[i]] + '）</option>');
+      }
+      os.innerHTML = oh.join('');
+      os.value = state.origin;
+    }
     var ss = byId('statusSelect');
     if (ss) { ss.innerHTML = statusOptionHTML(state.status); ss.value = state.status; }
     var ds = byId('deploySelect');
@@ -2810,7 +2849,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     h.push('<tr class="grp-body' + (hidden ? ' grp-hidden' : '') + redRowClass(p) + '" data-act="detail" data-val="' + p._id + '">');
     h.push('<td class="cmp-cell" data-stop="1"><input type="checkbox" class="cmpbox" data-id="' + p._id + '"' +
       (checked ? ' checked' : '') + ' aria-label="加入對比"></td>');
-    h.push('<td class="v-name">' + hl(p.vendor) + '</td>');
+    h.push('<td class="v-name">' + hl(p.vendor) + (window.sesameOriginTag ? '<div style="margin-top:3px">' + window.sesameOriginTag(p.vendor) + '</div>' : '') + '</td>');
     h.push('<td class="m-name">' + hl(p.product) + redTag(p) + (p.aliases && p.aliases.length ? '<span class="m-sub">' + hl(p.aliases.join('、')) + '</span>' : '') + '</td>');
     h.push('<td class="cell-cat">' + esc(CAT_ZH[p.category] || p.category) + '<small>' + esc(p.category) + '</small></td>');
     h.push('<td><span class="dep ' + depClass(p.deployment) + '">' + esc(p.deployment) + '</span></td>');
@@ -2883,7 +2922,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
         var checked = state.compare.indexOf(p._id) >= 0;
         h.push('<article class="p-card' + redRowClass(p) + '" data-act="detail" data-val="' + p._id + '">');
         h.push('<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">');
-        h.push('<div><div class="v-name" style="font-size:12px;display:flex;align-items:center;gap:5px">' + (window.sesameLogoPair ? window.sesameLogoPair(p.vendor, p.product, '') : '') + '<span>' + hl(p.vendor) + '</span></div><h4>' + hl(p.product) + '</h4></div>');
+        h.push('<div><div class="v-name" style="font-size:12px;display:flex;align-items:center;gap:5px;flex-wrap:wrap">' + (window.sesameLogoPair ? window.sesameLogoPair(p.vendor, p.product, '') : '') + '<span>' + hl(p.vendor) + '</span>' + (window.sesameOriginTag ? window.sesameOriginTag(p.vendor) : '') + '</div><h4>' + hl(p.product) + '</h4></div>');
         h.push('<input type="checkbox" class="cmpbox" data-id="' + p._id + '"' + (checked ? ' checked' : '') + ' aria-label="加入對比" data-stop="1">');
         h.push('</div>');
         h.push('<div class="pill-row"><span class="st ' + statusClass(p.eol_status) + '">' + esc(p.eol_status) + '</span>' +
@@ -3395,6 +3434,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     rows.push(cmpRow('基本資料', null, { group: true }));
     rows.push(cmpRow('類別', function (p) { return CAT_ZH[p.category] || p.category; }));
     rows.push(cmpRow('廠商', function (p) { return p.vendor; }));
+    rows.push(cmpRow('廠商所在地', function (p) { return (window.sesameOrigin ? window.sesameOrigin(p.vendor) : '') || '—'; }));
     rows.push(cmpRow('部署形態', function (p) { return p.deployment; }));
     rows.push(cmpRow('授權模式', function (p) { return p.licensing_model; }));
     rows.push(cmpRow('支援平台', function (p) { return (p.supported_platforms || []).join('、'); }));
@@ -3664,6 +3704,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     }
 
     h.push('<div class="detail-sec"><h4>基本資料</h4><div class="meta-grid">');
+    h.push(kv('廠商所在地', (window.sesameOrigin ? window.sesameOrigin(p.vendor) : '') || '—'));
     h.push(kv('最新版本', p.latest_version));
     h.push(kv('下一個 Model／版本', p.next_version || '暫未公布'));
     h.push(kv('最新發布', p.latest_release_date || '未公布'));
@@ -4593,6 +4634,11 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     var el = byId('vendorSelect'); if (el) { el.value = v; }
     renderList(); renderSearchStats(); renderActiveFilters();
   }
+  function setOrigin(v) {
+    state.origin = v;
+    var el = byId('originSelect'); if (el) { el.value = v; }
+    renderList(); renderSearchStats(); renderActiveFilters();
+  }
   function setPrice(v) {
     state.price = v;
     var el = byId('priceSelect'); if (el) { el.value = v; }
@@ -4926,6 +4972,7 @@ var FORRESTER = {"meta":{"title":"Forrester Wave／Landscape 與 IDC MarketScape
     var t = e.target;
     if (!t) { return; }
     if (t.id === 'vendorSelect') { setVendor(t.value); return; }
+    if (t.id === 'originSelect') { setOrigin(t.value); return; }
     if (t.id === 'statusSelect') { setStatus(t.value); return; }
     if (t.id === 'deploySelect') { setDeploy(t.value); return; }
     if (t.id === 'priceSelect') { setPrice(t.value); return; }
