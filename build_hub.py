@@ -21,7 +21,7 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 
 import datetime as dt
 import importlib.util
@@ -36,6 +36,12 @@ sys.dont_write_bytecode = True  # 首頁生成器唔應該喺公開 repo 留 __p
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DASH = os.path.join(ROOT, "dashboard")
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from logo_utils import (
+    SESAME_HUB_SVG, SESAME_HW_SVG, SESAME_SW_SVG, SESAME_CALC_SVG,
+    LOGO_CSS, build_logo_js,
+)
 
 HKT = dt.timezone(dt.timedelta(hours=8))
 NOW = dt.datetime.now(HKT)
@@ -516,7 +522,9 @@ def load_software_events(blob):
                 prods.extend(_norm_products([pid]))
             elif pid in names:
                 prods.append({"v": str(names[pid].get("vendor") or ""),
-                              "m": str(names[pid].get("product") or "")})
+                              "m": str(names[pid].get("product") or ""),
+                              "id": str(pid),
+                              "href": sw_href(pid)})
             elif str(pid).strip():
                 prods.append({"v": "", "m": str(pid).strip()})
         status = str(e.get("status") or "")
@@ -552,6 +560,10 @@ def load_hardware_events():
     out = []
     for e in blob.get("events") or []:
         status = str(e.get("status") or "")
+        hw_prods = _norm_products(e.get("products"))
+        for hp in hw_prods:
+            if hp.get("m") or hp.get("v"):
+                hp["href"] = hw_href(hp.get("m"), hp.get("v"))
         out.append({
             "src": "hw",
             "id": str(e.get("id") or ""),
@@ -570,7 +582,7 @@ def load_hardware_events():
             "patched": str(e.get("patched_versions") or ""),
             "timeline": _norm_timeline(e.get("timeline")),
             "summary": str(e.get("summary") or ""),
-            "products": _norm_products(e.get("products")),
+            "products": hw_prods,
             "source": _norm_source(e.get("source")),
             "pdf": str(e.get("pdf_file") or ""),
             "last_update": str(e.get("last_update") or ""),
@@ -983,8 +995,11 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 /* header */
 header.top{padding:22px 0 12px}
 .brand{display:flex;gap:12px;align-items:center}
-.brand .logo{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;
-  background:linear-gradient(140deg,#dbe7ff,#eef3ff);border:1px solid #cfdcf5;font-size:22px;flex:0 0 auto}
+.brand .logo{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto}
+.row{cursor:pointer}
+.dcard-head{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+.dcard-logo{width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center}
+.dcard-logo svg{width:28px;height:28px}
 .brand h1{font-size:19px;margin:0;line-height:1.25;letter-spacing:.2px}
 .brand .sub{color:var(--muted);font-size:12.5px;margin:2px 0 0}
 /* header status line：只有更新時間＋手動檢查 */
@@ -1611,7 +1626,8 @@ JS = r"""
         if(it.date){ meta.push('<span class="mono">' + (it.t === 'product' ? '查證 ' : '') + esc(it.date) + '</span>'); }
         if(seenBadge(it.t, it.id)){ meta.push(seenBadge(it.t, it.id)); }
         var seenCls = isViewed(it.t, it.id) ? ' is-viewed' : '';
-        var inner = '<div class="t">' + esc(it.title) + '</div>' +
+        var inner = '<div class="t" style="display:flex;align-items:center;gap:6px">' +
+          sesameLogoPair(it.sub || '', it.title || '', '') + '<span>' + esc(it.title) + '</span></div>' +
           '<div class="m"><span>' + esc(it.sub || '') + '</span>' + meta.join('') + '</div>';
         /* Fix 1：產品／EOL 搜尋結果直達 Dashboard 內嘅同一件產品（唔再只開首頁頁面） */
         if(it.href){
@@ -1722,18 +1738,104 @@ JS = r"""
     for(i = 0; i < D.industry.length; i++){ NEWS_BY_ID[D.industry[i].id] = D.industry[i]; }
 
     // 資安：先按燈號（紅→黃→綠），再 KEV、嚴重度、日期新→舊
+    function prodHrefFallback(v, m, srcHint){
+      var vn = String(v || '').toLowerCase(), i;
+      if(srcHint !== 'sw'){
+        for(i = 0; i < D.products.length; i++){
+          var hp = D.products[i];
+          if(vn && String(hp.vendor||'').toLowerCase().indexOf(vn) >= 0){
+            if(m && String(hp.model||'').toLowerCase().indexOf(String(m).toLowerCase()) >= 0){
+              return hp.href;
+            }
+          }
+        }
+        if(vn){
+          for(i = 0; i < D.products.length; i++){
+            if(String(D.products[i].vendor||'').toLowerCase().indexOf(vn) >= 0){
+              return 'hardware.html?q=' + encodeURIComponent(v) + '&from=hub';
+            }
+          }
+        }
+      }
+      if(srcHint !== 'hw'){
+        for(i = 0; i < D.software.length; i++){
+          var sp = D.software[i];
+          if(vn && String(sp.vendor||'').toLowerCase().indexOf(vn) >= 0){
+            if(m && String(sp.product||'').toLowerCase().indexOf(String(m).toLowerCase()) >= 0){
+              return sp.href;
+            }
+          }
+        }
+        if(vn){
+          for(i = 0; i < D.software.length; i++){
+            if(String(D.software[i].vendor||'').toLowerCase().indexOf(vn) >= 0){
+              return 'software.html?q=' + encodeURIComponent(v) + '&from=hub';
+            }
+          }
+        }
+      }
+      return '';
+    }
+    function makeLogoTag(v, m, href, srcHint, kind, id, title){
+      var label = [v, m].filter(Boolean).join(' · ') || v || m;
+      if(!label){ return ''; }
+      var url = href || prodHrefFallback(v, m, srcHint);
+      var icon = sesameLogoPair(v, m, '');
+      if(url){
+        return '<a class="logo-tag" href="' + esc(url) + '" data-hub-go data-kind="' + esc(kind||'') +
+          '" data-id="' + esc(id||'') + '" data-title="' + esc(title||label) + '" title="前往 Dashboard 查看 ' + esc(label) + '">' +
+          icon + '<span class="lt-name">' + esc(label) + '</span><span class="lt-arr">↗</span></a>';
+      }
+      return '<span class="logo-tag">' + icon + '<span class="lt-name">' + esc(label) + '</span></span>';
+    }
+    function itemLogoTags(item, maxTags, kind){
+      var prods = item.products || [];
+      var seen = {}, tags = [];
+      for(var j = 0; j < prods.length; j++){
+        var p = prods[j];
+        var key = (p.v||'') + '|' + (p.m||'');
+        if(seen[key]){ continue; }
+        seen[key] = true;
+        var t = makeLogoTag(p.v, p.m, p.href, item.src, kind, item.id, item.title);
+        if(t){ tags.push(t); }
+        if(maxTags && tags.length >= maxTags){ break; }
+      }
+      if(!tags.length){
+        var fallbackIcon = sesameLogoPair(item.title || '', item.adv || '', '');
+        if(fallbackIcon){
+          var slug = window.sesameLogoSlug ? window.sesameLogoSlug(item.title || '') : '';
+          var url2 = slug ? prodHrefFallback(slug, '', item.src) : '';
+          if(url2){
+            tags.push('<a class="logo-tag" href="' + esc(url2) + '" data-hub-go data-kind="' + esc(kind||'') +
+              '" data-id="' + esc(item.id||'') + '" data-title="' + esc(item.title||'') + '">' +
+              fallbackIcon + '<span class="lt-name">' + esc(slug.toUpperCase()) + '</span><span class="lt-arr">↗</span></a>');
+          }
+        }
+      }
+      if(maxTags && prods.length > maxTags){
+        tags.push('<span class="logo-tag">+' + (prods.length - maxTags) + '</span>');
+      }
+      return tags.length ? '<div class="logo-tags">' + tags.join('') + '</div>' : '';
+    }
+    window.__makeLogoTag = makeLogoTag;
+    window.__itemLogoTags = itemLogoTags;
+
     var secList = homeSecRows(w);
     var secEl = secList.slice(0, HOME_LIMIT).map(function(x){
-      return '<button class="' + rowCls('sec', x.id) + '" data-act="open-sec" data-id="' + esc(x.id) + '">' +
-        '<div class="l1">' + lightBadge(x.light) + sevBadge(x.severity) +
+      var leadLogo = (x.products && x.products.length)
+        ? sesameLogoPair(x.products[0].v, x.products[0].m, '')
+        : sesameLogoImg(x.title, '', x.title);
+      return '<div class="' + rowCls('sec', x.id) + '" role="button" tabindex="0" data-act="open-sec" data-id="' + esc(x.id) + '">' +
+        '<div class="l1">' + leadLogo + lightBadge(x.light) + sevBadge(x.severity) +
         (x.kev ? '<span class="b b-kev">KEV</span>' : '') +
         '<span class="mono">' + esc(x.latest) + '</span>' +
         '<span class="b b-st">' + esc(x.status_label) + '</span>' + seenBadge('sec', x.id) + '</div>' +
         '<div class="l2">' + esc(x.title) + '</div>' +
+        itemLogoTags(x, 2, 'sec') +
         '<div class="l3"><span>' + esc(x.adv) + '</span><span>' + esc(SRC_LABEL(x.src)) + '</span>' +
         (x.cves.length && x.cves[0] !== x.adv ? '<span>' + esc(x.cves[0]) + (x.cves.length > 1 ? ' +' + (x.cves.length - 1) : '') + '</span>' : '') +
         (tlLast(x) ? '<span>最新：' + esc(tlLast(x)) + '</span>' : '') +
-        '</div></button>';
+        '</div></div>';
     });
     if(secList.length > HOME_LIMIT){
       secEl.push('<div class="rowmore">另有 ' + (secList.length - HOME_LIMIT) + ' 宗，按下方「查看全部資安事件」。</div>');
@@ -1744,12 +1846,14 @@ JS = r"""
     var eolRows = homeEolRows(w);
     var eolEl = eolRows.slice(0, HOME_LIMIT).map(function(r){
       var noDate = !r.eos && !r.eol;
-      return '<button class="' + rowCls('eol', r.id) + '" data-act="open-eol" data-id="' + esc(r.id) + '">' +
-        '<div class="l1">' + flagBadge(r) + '<span>' + esc(r.icon) + ' ' + esc(r.cat) + '</span>' +
+      var eolTag = makeLogoTag(r.vendor, r.name, r.href, r.src, 'eol', r.id, r.vendor + ' ' + r.name);
+      return '<div class="' + rowCls('eol', r.id) + '" role="button" tabindex="0" data-act="open-eol" data-id="' + esc(r.id) + '">' +
+        '<div class="l1">' + sesameLogoPair(r.vendor, r.name, '') + flagBadge(r) + '<span>' + esc(r.icon) + ' ' + esc(r.cat) + '</span>' +
         '<span>' + esc(r.vendor) + '</span>' + seenBadge('eol', r.id) + '</div>' +
         '<div class="l2">' + esc(r.name) + '</div>' +
+        (eolTag ? '<div class="logo-tags">' + eolTag + '</div>' : '') +
         '<div class="l3">' + (noDate ? '' : dateSummary(r)) +
-        (noDate && r.verified ? '<span>查證 <b class="mono">' + esc(r.verified) + '</b></span>' : '') + '</div></button>';
+        (noDate && r.verified ? '<span>查證 <b class="mono">' + esc(r.verified) + '</b></span>' : '') + '</div></div>';
     });
     if(eolRows.length > HOME_LIMIT){
       eolEl.push('<div class="rowmore">另有 ' + (eolRows.length - HOME_LIMIT) + ' 項，按下方「查看全部 EOL／EOS」。</div>');
@@ -1758,10 +1862,14 @@ JS = r"""
 
     var newsRows = homeNewsRows(w);
     var newsEl = newsRows.slice(0, HOME_LIMIT).map(function(n){
-      return '<button class="' + rowCls('news', n.id) + '" data-act="open-news" data-id="' + esc(n.id) + '">' +
-        '<div class="l1">' + catBadge(n.cat) + '<span class="mono">' + esc(n.date) + '</span>' + seenBadge('news', n.id) + '</div>' +
+      var leadN = (n.products && n.products.length)
+        ? sesameLogoPair(n.products[0].v, n.products[0].m, '')
+        : sesameLogoImg(n.title, '', n.title);
+      return '<div class="' + rowCls('news', n.id) + '" role="button" tabindex="0" data-act="open-news" data-id="' + esc(n.id) + '">' +
+        '<div class="l1">' + leadN + catBadge(n.cat) + '<span class="mono">' + esc(n.date) + '</span>' + seenBadge('news', n.id) + '</div>' +
         '<div class="l2">' + esc(n.title) + '</div>' +
-        '<div class="l3"><span>' + esc(vendorLine(n)) + '</span><span>' + esc(SRC_LABEL(n.src)) + '</span></div></button>';
+        itemLogoTags(n, 2, 'news') +
+        '<div class="l3"><span>' + esc(vendorLine(n)) + '</span><span>' + esc(SRC_LABEL(n.src)) + '</span></div></div>';
     });
     if(newsRows.length > HOME_LIMIT){
       newsEl.push('<div class="rowmore">另有 ' + (newsRows.length - HOME_LIMIT) + ' 則，按下方「查看全部業界新聞」。</div>');
@@ -1775,9 +1883,15 @@ JS = r"""
     setText('cntEol', M.eol_total);
     setText('cntNews', M.industry_total);
 
+    var DASH_SVGS = {
+      'hardware.html': window.__DASH_SVGS.hw,
+      'software.html': window.__DASH_SVGS.sw,
+      'calculator.html': window.__DASH_SVGS.calc
+    };
     var cards = M.dashboards.map(function(c){
       return '<a class="dcard' + (c.wide ? ' dcard-wide' : '') + '" href="' + esc(c.href) + '">' +
-        '<span class="tag">' + esc(c.tag || 'Dashboard') + '</span>' +
+        '<div class="dcard-head"><span class="dcard-logo">' + (DASH_SVGS[c.href] || '') + '</span>' +
+        '<span class="tag">' + esc(c.tag || 'Dashboard') + '</span></div>' +
         '<p class="t">' + esc(c.title) + '</p>' +
         '<p class="d">' + esc(c.desc) + '</p>' +
         '<p class="s">' + esc(c.stats) + '</p>' +
@@ -1859,9 +1973,15 @@ JS = r"""
           '<span class="x">' + esc(t.detail) + '</span></li>';
       }).join('');
       var prods = e.products.slice(0, 40).map(function(p){
+        if(window.__makeLogoTag){
+          return window.__makeLogoTag(p.v, p.m, p.href, e.src, 'sec', e.id, e.title);
+        }
         return '<span class="prod-chip">' + (p.v ? '<b>' + esc(p.v) + '</b> ' : '') + esc(p.m) + '</span>';
       }).join('');
       if(e.products.length > 40){ prods += '<span class="prod-chip">+' + (e.products.length - 40) + '</span>'; }
+      var leadSec = (e.products && e.products.length)
+        ? sesameLogoPair(e.products[0].v, e.products[0].m, '')
+        : sesameLogoImg(e.title, '', e.title);
       var tags = [];
       if(e.kev){ tags.push('<span class="b b-kev">CISA KEV' + (e.kev_due ? ' · 限期 ' + esc(e.kev_due) : '') + '</span>'); }
       e.cves.slice(0, 8).forEach(function(c){ tags.push('<span class="b b-info mono">' + esc(c) + '</span>'); });
@@ -1872,7 +1992,7 @@ JS = r"""
       return '<article class="ev sev-' + esc(e.severity) + open + seenCls('sec', e.id) + '" id="ev-' + esc(e.id) + '">' +
         '<button class="ev-h" data-act="ev" data-id="' + esc(e.id) + '">' +
           '<div class="l1"><span class="caret">' + (open ? '▾' : '▸') + '</span>' +
-            lightBadge(e.light) + sevBadge(e.severity) + srcBadge(e.src) +
+            leadSec + lightBadge(e.light) + sevBadge(e.severity) + srcBadge(e.src) +
             (e.adv ? '<span class="b b-adv">' + esc(e.adv) + '</span>' : '') +
             (e.kev ? '<span class="b b-kev">KEV</span>' : '') +
             '<span class="b b-st">' + esc(e.status_label) + '</span>' +
@@ -1945,7 +2065,7 @@ JS = r"""
         : (r.flags.indexOf('EOL') >= 0 ? 'EOL'
         : (r.flags.indexOf('EOS') >= 0 ? 'EOS' : 'EVENT')));
       return '<article class="' + cls + seenCls('eol', r.id) + '" id="eol-' + esc(r.id) + '">' +
-        '<div class="l1">' + flagBadge(r) +
+        '<div class="l1">' + sesameLogoPair(r.vendor, r.name, '') + flagBadge(r) +
           '<span class="b b-src' + (r.src === 'ext' ? ' ext' : '') + '">' + (r.src === 'hw' ? '硬件庫' : '軟件庫') + '</span>' +
           '<span>' + esc(r.icon) + ' ' + esc(r.cat) + '</span><span>' + esc(r.vendor) + '</span>' +
           seenBadge('eol', r.id) + '</div>' +
@@ -1995,12 +2115,17 @@ JS = r"""
       var src = n.source && n.source.url
         ? '<a href="' + esc(n.source.url) + '" target="_blank" rel="noopener">' + esc(n.source.label || '來源連結') + '</a>'
         : esc((n.source && n.source.label) || '');
+      var leadNews = (n.products && n.products.length)
+        ? sesameLogoPair(n.products[0].v, n.products[0].m, '')
+        : sesameLogoImg(n.title, '', n.title);
+      var newsTags = window.__itemLogoTags ? window.__itemLogoTags(n, 4, 'news') : '';
       return '<article class="news' + seenCls('news', n.id) + '" id="news-' + esc(n.id) + '">' +
-        '<div class="l1">' + catBadge(n.cat) +
+        '<div class="l1">' + leadNews + catBadge(n.cat) +
           '<span class="b b-src' + (n.src === 'ext' ? ' ext' : '') + '">' + esc(SRC_LABEL(n.src)) + '</span>' +
           '<span class="mono">' + esc(n.date) + '</span>' + seenBadge('news', n.id) + '</div>' +
         '<h3>' + esc(n.title) + '</h3>' +
         '<p class="' + (open ? '' : 'clamp') + '">' + fmt(n.summary) + '</p>' +
+        newsTags +
         '<div class="foot">' +
           (n.products.length ? '<span style="color:#6b7280">' + esc(vendorLine(n)) + '</span>' : '') +
           (n.summary && n.summary.length > 90 ? '<button class="more2" data-act="news-more" data-id="' + esc(n.id) + '">' + (open ? '收起' : '閱讀全文') + '</button>' : '') +
@@ -2047,7 +2172,8 @@ JS = r"""
         ' data-kind="product" data-id="' + esc(p._id) + '" data-title="' + esc(title) + '">' +
         (isHw ? '在硬件 Dashboard 開啟此產品 →' : '在軟件 Dashboard 開啟此家族 →') + '</a></div>'
       : '';
-    var html = '<div class="modal-h"><p class="t">' + esc(title) + '</p>' +
+    var html = '<div class="modal-h"><p class="t" style="display:flex;align-items:center;gap:8px">' +
+      sesameLogoPair(p.vendor, p.model || p.product, 'vlogo-md') + '<span>' + esc(title) + '</span></p>' +
       '<button class="x" data-act="close-modal">✕</button></div>' +
       '<div class="modal-b">' + go + '<dl class="kv">' + rows.join('') + '</dl>' +
       (isHw && p.spec && p.spec.length ? '<div class="lab">主要規格</div><ul>' +
@@ -2418,13 +2544,14 @@ def render_html(payload):
 <meta name="color-scheme" content="light">
 <meta name="description" content="Sesame Dashboard 新聞中心：硬件 {hw['products']} 款與軟件 {sw['families']} 個家族的最新消息、{meta['security_total']} 宗資安事件（含完整時間線）、EOL／EOS 與業界併購授權新聞，可即時搜尋產品、CVE、KB、CISA KEV。">
 <title>Sesame Dashboard｜企業 IT 新聞中心</title>
-<style>{CSS}</style>
+<style>{CSS}
+{LOGO_CSS}</style>
 </head>
 <body data-built="{meta['built']}">
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <div class="logo">🖥️</div>
+      <div class="logo" aria-hidden="true">{SESAME_HUB_SVG}</div>
       <div>
         <h1>Sesame Dashboard · 新聞中心</h1>
         <p class="sub">企業 IT 硬件 × 軟件 × 資安 × 生命週期 × 業界動態｜每日 08:30 自動更新</p>
@@ -2552,7 +2679,9 @@ def render_html(payload):
 
 <div id="modal" class="modal" hidden></div>
 
-<script>var DATA={data_json};</script>
+<script>var DATA={data_json};
+window.__DASH_SVGS = {json.dumps({"hw": SESAME_HW_SVG, "sw": SESAME_SW_SVG, "calc": SESAME_CALC_SVG})};</script>
+<script>{build_logo_js()}</script>
 <script>{JS}</script>
 <noscript><p style="padding:16px">此頁需要 JavaScript 才能顯示互動內容。</noscript>
 </body>

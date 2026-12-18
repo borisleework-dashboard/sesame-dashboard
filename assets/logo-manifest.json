@@ -1,0 +1,1248 @@
+{
+  "a10": {
+    "file": "assets/logos/a10.png",
+    "domain": "a10networks.com",
+    "label": "A10 Networks",
+    "color": "#1d4ed8",
+    "bytes": 1037
+  },
+  "abnormal": {
+    "file": "assets/logos/abnormal.png",
+    "domain": "abnormalsecurity.com",
+    "label": "Abnormal AI",
+    "color": "#0f172a",
+    "bytes": 567
+  },
+  "acronis": {
+    "file": "assets/logos/acronis.png",
+    "domain": "acronis.com",
+    "label": "Acronis",
+    "color": "#1d4ed8",
+    "bytes": 463
+  },
+  "adaptiva": {
+    "file": "assets/logos/adaptiva.png",
+    "domain": "adaptiva.com",
+    "label": "Adaptiva",
+    "color": "#0284c7",
+    "bytes": 350
+  },
+  "adobe": {
+    "file": "assets/logos/adobe.png",
+    "domain": "adobe.com",
+    "label": "Adobe",
+    "color": "#dc2626",
+    "bytes": 592
+  },
+  "ale": {
+    "file": "assets/logos/ale.png",
+    "domain": "al-enterprise.com",
+    "label": "ALE",
+    "color": "#4f46e5",
+    "bytes": 890
+  },
+  "alliedtelesis": {
+    "file": "assets/logos/alliedtelesis.png",
+    "domain": "alliedtelesis.com",
+    "label": "Allied Telesis",
+    "color": "#0f766e",
+    "bytes": 885
+  },
+  "almalinux": {
+    "file": "assets/logos/almalinux.png",
+    "domain": "almalinux.org",
+    "label": "AlmaLinux",
+    "color": "#0f172a",
+    "bytes": 1113
+  },
+  "android": {
+    "file": "assets/logos/android.png",
+    "domain": "android.com",
+    "label": "Android",
+    "color": "#16a34a",
+    "bytes": 1802
+  },
+  "ansible": {
+    "file": "assets/logos/ansible.png",
+    "domain": "ansible.com",
+    "label": "Ansible",
+    "color": "#0f172a",
+    "bytes": 1291
+  },
+  "apache": {
+    "file": "assets/logos/apache.png",
+    "domain": "httpd.apache.org",
+    "label": "Apache HTTP",
+    "color": "#be123c",
+    "bytes": 3011
+  },
+  "apple": {
+    "file": "assets/logos/apple.png",
+    "domain": "apple.com",
+    "label": "Apple",
+    "color": "#334155",
+    "bytes": 2468
+  },
+  "arista": {
+    "file": "assets/logos/arista.png",
+    "domain": "arista.com",
+    "label": "Arista Networks",
+    "color": "#1e40af",
+    "bytes": 709
+  },
+  "array": {
+    "file": "assets/logos/array.png",
+    "domain": "arraynetworks.com",
+    "label": "Array Networks",
+    "color": "#0369a1",
+    "bytes": 4286
+  },
+  "aruba": {
+    "file": "assets/logos/aruba.png",
+    "domain": "arubanetworks.com",
+    "label": "HPE Aruba",
+    "color": "#ea580c",
+    "bytes": 390
+  },
+  "barracuda": {
+    "file": "assets/logos/barracuda.png",
+    "domain": "barracuda.com",
+    "label": "Barracuda",
+    "color": "#0284c7",
+    "bytes": 607
+  },
+  "beyondtrust": {
+    "file": "assets/logos/beyondtrust.png",
+    "domain": "beyondtrust.com",
+    "label": "BeyondTrust",
+    "color": "#dc2626",
+    "bytes": 413
+  },
+  "bitdefender": {
+    "file": "assets/logos/bitdefender.png",
+    "domain": "bitdefender.com",
+    "label": "Bitdefender",
+    "color": "#dc2626",
+    "bytes": 471
+  },
+  "bmc": {
+    "file": "assets/logos/bmc.png",
+    "domain": "bmc.com",
+    "label": "BMC",
+    "color": "#ea580c",
+    "bytes": 1040
+  },
+  "broadcom": {
+    "file": "assets/logos/broadcom.png",
+    "domain": "broadcom.com",
+    "label": "Broadcom",
+    "color": "#b91c1c",
+    "bytes": 884
+  },
+  "canonical": {
+    "file": "assets/logos/canonical.png",
+    "domain": "ubuntu.com",
+    "label": "Canonical / Ubuntu",
+    "color": "#ea580c",
+    "bytes": 864
+  },
+  "checkpoint": {
+    "file": "assets/logos/checkpoint.png",
+    "domain": "checkpoint.com",
+    "label": "Check Point",
+    "color": "#be123c",
+    "bytes": 670
+  },
+  "chrome": {
+    "file": "assets/logos/chrome.png",
+    "domain": "google.com",
+    "label": "Google Chrome",
+    "color": "#2563eb",
+    "bytes": 1048
+  },
+  "chronosphere": {
+    "file": "assets/logos/chronosphere.png",
+    "domain": "chronosphere.io",
+    "label": "Chronosphere",
+    "color": "#2563eb",
+    "bytes": 735
+  },
+  "cisco": {
+    "file": "assets/logos/cisco.png",
+    "domain": "cisco.com",
+    "label": "Cisco",
+    "color": "#0284c7",
+    "bytes": 201
+  },
+  "citrix": {
+    "file": "assets/logos/citrix.png",
+    "domain": "citrix.com",
+    "label": "Citrix",
+    "color": "#0f172a",
+    "bytes": 555
+  },
+  "claris": {
+    "file": "assets/logos/claris.png",
+    "domain": "claris.com",
+    "label": "Claris FileMaker",
+    "color": "#0284c7",
+    "bytes": 3287
+  },
+  "cloudera": {
+    "file": "assets/logos/cloudera.png",
+    "domain": "cloudera.com",
+    "label": "Cloudera",
+    "color": "#ea580c",
+    "bytes": 784
+  },
+  "cloudflare": {
+    "file": "assets/logos/cloudflare.png",
+    "domain": "cloudflare.com",
+    "label": "Cloudflare",
+    "color": "#ea580c",
+    "bytes": 651
+  },
+  "cohesity": {
+    "file": "assets/logos/cohesity.png",
+    "domain": "cohesity.com",
+    "label": "Cohesity",
+    "color": "#16a34a",
+    "bytes": 970
+  },
+  "commvault": {
+    "file": "assets/logos/commvault.png",
+    "domain": "commvault.com",
+    "label": "Commvault",
+    "color": "#dc2626",
+    "bytes": 546
+  },
+  "controlup": {
+    "file": "assets/logos/controlup.png",
+    "domain": "controlup.com",
+    "label": "ControlUp",
+    "color": "#2563eb",
+    "bytes": 685
+  },
+  "coralogix": {
+    "file": "assets/logos/coralogix.png",
+    "domain": "coralogix.com",
+    "label": "Coralogix",
+    "color": "#0f766e",
+    "bytes": 558
+  },
+  "couchbase": {
+    "file": "assets/logos/couchbase.png",
+    "domain": "couchbase.com",
+    "label": "Couchbase",
+    "color": "#dc2626",
+    "bytes": 764
+  },
+  "crowdstrike": {
+    "file": "assets/logos/crowdstrike.png",
+    "domain": "crowdstrike.com",
+    "label": "CrowdStrike",
+    "color": "#dc2626",
+    "bytes": 601
+  },
+  "cyberark": {
+    "file": "assets/logos/cyberark.png",
+    "domain": "cyberark.com",
+    "label": "CyberArk",
+    "color": "#1e3a8a",
+    "bytes": 575
+  },
+  "darktrace": {
+    "file": "assets/logos/darktrace.png",
+    "domain": "darktrace.com",
+    "label": "Darktrace",
+    "color": "#0f172a",
+    "bytes": 631
+  },
+  "databricks": {
+    "file": "assets/logos/databricks.png",
+    "domain": "databricks.com",
+    "label": "Databricks",
+    "color": "#dc2626",
+    "bytes": 991
+  },
+  "datadog": {
+    "file": "assets/logos/datadog.png",
+    "domain": "datadoghq.com",
+    "label": "Datadog",
+    "color": "#6d28d9",
+    "bytes": 1309
+  },
+  "ddn": {
+    "file": "assets/logos/ddn.png",
+    "domain": "ddn.com",
+    "label": "DDN",
+    "color": "#b91c1c",
+    "bytes": 1192
+  },
+  "debian": {
+    "file": "assets/logos/debian.png",
+    "domain": "debian.org",
+    "label": "Debian",
+    "color": "#be123c",
+    "bytes": 672
+  },
+  "delinea": {
+    "file": "assets/logos/delinea.png",
+    "domain": "delinea.com",
+    "label": "Delinea",
+    "color": "#16a34a",
+    "bytes": 653
+  },
+  "dell": {
+    "file": "assets/logos/dell.png",
+    "domain": "dell.com",
+    "label": "Dell Technologies",
+    "color": "#0369a1",
+    "bytes": 388
+  },
+  "docker": {
+    "file": "assets/logos/docker.png",
+    "domain": "docker.com",
+    "label": "Docker",
+    "color": "#0284c7",
+    "bytes": 951
+  },
+  "drupal": {
+    "file": "assets/logos/drupal.png",
+    "domain": "drupal.org",
+    "label": "Drupal",
+    "color": "#0284c7",
+    "bytes": 1188
+  },
+  "druva": {
+    "file": "assets/logos/druva.png",
+    "domain": "druva.com",
+    "label": "Druva",
+    "color": "#0284c7",
+    "bytes": 772
+  },
+  "dynatrace": {
+    "file": "assets/logos/dynatrace.png",
+    "domain": "dynatrace.com",
+    "label": "Dynatrace",
+    "color": "#16a34a",
+    "bytes": 1042
+  },
+  "edb": {
+    "file": "assets/logos/edb.png",
+    "domain": "enterprisedb.com",
+    "label": "EDB",
+    "color": "#ea580c",
+    "bytes": 1984
+  },
+  "edgecore": {
+    "file": "assets/logos/edgecore.png",
+    "domain": "edge-core.com",
+    "label": "Edgecore",
+    "color": "#2563eb",
+    "bytes": 728
+  },
+  "elastic": {
+    "file": "assets/logos/elastic.png",
+    "domain": "elastic.co",
+    "label": "Elastic",
+    "color": "#0284c7",
+    "bytes": 1410
+  },
+  "ericsson": {
+    "file": "assets/logos/ericsson.png",
+    "domain": "cradlepoint.com",
+    "label": "Ericsson Cradlepoint",
+    "color": "#0f172a",
+    "bytes": 487
+  },
+  "eset": {
+    "file": "assets/logos/eset.png",
+    "domain": "eset.com",
+    "label": "ESET",
+    "color": "#0f766e",
+    "bytes": 795
+  },
+  "everpure": {
+    "file": "assets/logos/everpure.png",
+    "domain": "purestorage.com",
+    "label": "Everpure / Pure Storage",
+    "color": "#ea580c",
+    "bytes": 2211
+  },
+  "exabeam": {
+    "file": "assets/logos/exabeam.png",
+    "domain": "exabeam.com",
+    "label": "Exabeam",
+    "color": "#16a34a",
+    "bytes": 568
+  },
+  "extreme": {
+    "file": "assets/logos/extreme.png",
+    "domain": "extremenetworks.com",
+    "label": "Extreme Networks",
+    "color": "#6d28d9",
+    "bytes": 454
+  },
+  "f5": {
+    "file": "assets/logos/f5.png",
+    "domain": "f5.com",
+    "label": "F5",
+    "color": "#dc2626",
+    "bytes": 1337
+  },
+  "firstup": {
+    "file": "assets/logos/firstup.png",
+    "domain": "firstup.io",
+    "label": "Firstup",
+    "color": "#4f46e5",
+    "bytes": 531
+  },
+  "flipai": {
+    "file": "assets/logos/flipai.png",
+    "domain": "flipapp.de",
+    "label": "Flip",
+    "color": "#2563eb",
+    "bytes": 1959
+  },
+  "forcepoint": {
+    "file": "assets/logos/forcepoint.png",
+    "domain": "forcepoint.com",
+    "label": "Forcepoint",
+    "color": "#0f766e",
+    "bytes": 310
+  },
+  "fortinet": {
+    "file": "assets/logos/fortinet.png",
+    "domain": "fortinet.com",
+    "label": "Fortinet",
+    "color": "#dc2626",
+    "bytes": 354
+  },
+  "fortra": {
+    "file": "assets/logos/fortra.png",
+    "domain": "fortra.com",
+    "label": "Fortra",
+    "color": "#0f172a",
+    "bytes": 532
+  },
+  "fs": {
+    "file": "assets/logos/fs.png",
+    "domain": "fs.com",
+    "label": "FS",
+    "color": "#0284c7",
+    "bytes": 1819
+  },
+  "github": {
+    "file": "assets/logos/github.png",
+    "domain": "github.com",
+    "label": "GitHub",
+    "color": "#0f172a",
+    "bytes": 519
+  },
+  "gitlab": {
+    "file": "assets/logos/gitlab.png",
+    "domain": "about.gitlab.com",
+    "label": "GitLab",
+    "color": "#ea580c",
+    "bytes": 706
+  },
+  "google": {
+    "file": "assets/logos/google.png",
+    "domain": "google.com",
+    "label": "Google",
+    "color": "#2563eb",
+    "bytes": 1063
+  },
+  "grafana": {
+    "file": "assets/logos/grafana.png",
+    "domain": "grafana.com",
+    "label": "Grafana Labs",
+    "color": "#ea580c",
+    "bytes": 648
+  },
+  "graylog": {
+    "file": "assets/logos/graylog.png",
+    "domain": "graylog.org",
+    "label": "Graylog",
+    "color": "#dc2626",
+    "bytes": 847
+  },
+  "gurucul": {
+    "file": "assets/logos/gurucul.png",
+    "domain": "gurucul.com",
+    "label": "Gurucul",
+    "color": "#0369a1",
+    "bytes": 485
+  },
+  "h3c": {
+    "file": "assets/logos/h3c.png",
+    "domain": "h3c.com",
+    "label": "H3C",
+    "color": "#dc2626",
+    "bytes": 5256
+  },
+  "hcl": {
+    "file": "assets/logos/hcl.png",
+    "domain": "hcltechsw.com",
+    "label": "HCLSoftware",
+    "color": "#1d4ed8",
+    "bytes": 1338
+  },
+  "hillstone": {
+    "file": "assets/logos/hillstone.png",
+    "domain": "hillstonenet.com",
+    "label": "Hillstone",
+    "color": "#1d4ed8",
+    "bytes": 1270
+  },
+  "hitachi": {
+    "file": "assets/logos/hitachi.png",
+    "domain": "hitachivantara.com",
+    "label": "Hitachi Vantara",
+    "color": "#b91c1c",
+    "bytes": 866
+  },
+  "hp": {
+    "file": "assets/logos/hp.png",
+    "domain": "hp.com",
+    "label": "HP Inc.",
+    "color": "#0284c7",
+    "bytes": 1166
+  },
+  "hpe": {
+    "file": "assets/logos/hpe.png",
+    "domain": "hpe.com",
+    "label": "HPE",
+    "color": "#059669",
+    "bytes": 390
+  },
+  "huawei": {
+    "file": "assets/logos/huawei.png",
+    "domain": "huawei.com",
+    "label": "Huawei",
+    "color": "#dc2626",
+    "bytes": 1474
+  },
+  "hycu": {
+    "file": "assets/logos/hycu.png",
+    "domain": "hycu.com",
+    "label": "HYCU",
+    "color": "#16a34a",
+    "bytes": 751
+  },
+  "ibm": {
+    "file": "assets/logos/ibm.png",
+    "domain": "ibm.com",
+    "label": "IBM",
+    "color": "#1d4ed8",
+    "bytes": 789
+  },
+  "ieit": {
+    "file": "assets/logos/ieit.png",
+    "domain": "ieisystem.com",
+    "label": "IEIT Systems",
+    "color": "#0369a1",
+    "bytes": 1099
+  },
+  "infinidat": {
+    "file": "assets/logos/infinidat.png",
+    "domain": "infinidat.com",
+    "label": "Infinidat",
+    "color": "#0f766e",
+    "bytes": 237
+  },
+  "ironscales": {
+    "file": "assets/logos/ironscales.png",
+    "domain": "ironscales.com",
+    "label": "IRONSCALES",
+    "color": "#0284c7",
+    "bytes": 726
+  },
+  "iru": {
+    "file": "assets/logos/iru.png",
+    "domain": "kandji.io",
+    "label": "Iru / Kandji",
+    "color": "#4f46e5",
+    "bytes": 793
+  },
+  "ivanti": {
+    "file": "assets/logos/ivanti.png",
+    "domain": "ivanti.com",
+    "label": "Ivanti",
+    "color": "#dc2626",
+    "bytes": 541
+  },
+  "ivanti_epmm": {
+    "file": "assets/logos/ivanti_epmm.png",
+    "domain": "ivanti.com",
+    "label": "Ivanti",
+    "color": "#dc2626",
+    "bytes": 541
+  },
+  "jamf": {
+    "file": "assets/logos/jamf.png",
+    "domain": "jamf.com",
+    "label": "Jamf",
+    "color": "#475569",
+    "bytes": 776
+  },
+  "jumpcloud": {
+    "file": "assets/logos/jumpcloud.png",
+    "domain": "jumpcloud.com",
+    "label": "JumpCloud",
+    "color": "#16a34a",
+    "bytes": 545
+  },
+  "juniper": {
+    "file": "assets/logos/juniper.png",
+    "domain": "juniper.net",
+    "label": "Juniper Networks",
+    "color": "#0f766e",
+    "bytes": 313
+  },
+  "keepit": {
+    "file": "assets/logos/keepit.png",
+    "domain": "keepit.com",
+    "label": "Keepit",
+    "color": "#0f766e",
+    "bytes": 1553
+  },
+  "kemp": {
+    "file": "assets/logos/kemp.png",
+    "domain": "kemptechnologies.com",
+    "label": "Progress Kemp",
+    "color": "#16a34a",
+    "bytes": 519
+  },
+  "keycloak": {
+    "file": "assets/logos/keycloak.png",
+    "domain": "keycloak.org",
+    "label": "Keycloak",
+    "color": "#0284c7",
+    "bytes": 961
+  },
+  "knowbe4": {
+    "file": "assets/logos/knowbe4.png",
+    "domain": "knowbe4.com",
+    "label": "KnowBe4",
+    "color": "#ea580c",
+    "bytes": 740
+  },
+  "kubernetes": {
+    "file": "assets/logos/kubernetes.png",
+    "domain": "kubernetes.io",
+    "label": "Kubernetes",
+    "color": "#2563eb",
+    "bytes": 5324
+  },
+  "lakeside": {
+    "file": "assets/logos/lakeside.png",
+    "domain": "lakesidesoftware.com",
+    "label": "Lakeside",
+    "color": "#0284c7",
+    "bytes": 1178
+  },
+  "lenovo": {
+    "file": "assets/logos/lenovo.png",
+    "domain": "lenovo.com",
+    "label": "Lenovo",
+    "color": "#dc2626",
+    "bytes": 248
+  },
+  "libracyber": {
+    "file": "assets/logos/libracyber.png",
+    "domain": "libraesva.com",
+    "label": "Libraesva",
+    "color": "#1d4ed8",
+    "bytes": 676
+  },
+  "libreoffice": {
+    "file": "assets/logos/libreoffice.png",
+    "domain": "libreoffice.org",
+    "label": "LibreOffice",
+    "color": "#16a34a",
+    "bytes": 547
+  },
+  "linux": {
+    "file": "assets/logos/linux.png",
+    "domain": "kernel.org",
+    "label": "Linux Kernel",
+    "color": "#334155",
+    "bytes": 1363
+  },
+  "loadbalancer": {
+    "file": "assets/logos/loadbalancer.png",
+    "domain": "loadbalancer.org",
+    "label": "Loadbalancer.org",
+    "color": "#2563eb",
+    "bytes": 843
+  },
+  "logicmonitor": {
+    "file": "assets/logos/logicmonitor.png",
+    "domain": "logicmonitor.com",
+    "label": "LogicMonitor",
+    "color": "#0284c7",
+    "bytes": 552
+  },
+  "manageengine": {
+    "file": "assets/logos/manageengine.png",
+    "domain": "manageengine.com",
+    "label": "ManageEngine",
+    "color": "#16a34a",
+    "bytes": 3044
+  },
+  "mariadb": {
+    "file": "assets/logos/mariadb.png",
+    "domain": "mariadb.com",
+    "label": "MariaDB",
+    "color": "#0369a1",
+    "bytes": 679
+  },
+  "microsoft": {
+    "file": "assets/logos/microsoft.png",
+    "domain": "microsoft.com",
+    "label": "Microsoft",
+    "color": "#0284c7",
+    "bytes": 177
+  },
+  "mikrotik": {
+    "file": "assets/logos/mikrotik.png",
+    "domain": "mikrotik.com",
+    "label": "MikroTik",
+    "color": "#334155",
+    "bytes": 695
+  },
+  "mimecast": {
+    "file": "assets/logos/mimecast.png",
+    "domain": "mimecast.com",
+    "label": "Mimecast",
+    "color": "#1d4ed8",
+    "bytes": 525
+  },
+  "mongodb": {
+    "file": "assets/logos/mongodb.png",
+    "domain": "mongodb.com",
+    "label": "MongoDB",
+    "color": "#16a34a",
+    "bytes": 3191
+  },
+  "netapp": {
+    "file": "assets/logos/netapp.png",
+    "domain": "netapp.com",
+    "label": "NetApp",
+    "color": "#0284c7",
+    "bytes": 102
+  },
+  "netgear": {
+    "file": "assets/logos/netgear.png",
+    "domain": "netgear.com",
+    "label": "NETGEAR",
+    "color": "#334155",
+    "bytes": 358
+  },
+  "netscaler": {
+    "file": "assets/logos/netscaler.png",
+    "domain": "netscaler.com",
+    "label": "NetScaler",
+    "color": "#0f172a",
+    "bytes": 419
+  },
+  "newrelic": {
+    "file": "assets/logos/newrelic.png",
+    "domain": "newrelic.com",
+    "label": "New Relic",
+    "color": "#0f766e",
+    "bytes": 543
+  },
+  "nexthink": {
+    "file": "assets/logos/nexthink.png",
+    "domain": "nexthink.com",
+    "label": "Nexthink",
+    "color": "#dc2626",
+    "bytes": 447
+  },
+  "nextjs": {
+    "file": "assets/logos/nextjs.png",
+    "domain": "nextjs.org",
+    "label": "Next.js",
+    "color": "#0f172a",
+    "bytes": 1566
+  },
+  "nginx": {
+    "file": "assets/logos/nginx.png",
+    "domain": "nginx.org",
+    "label": "NGINX",
+    "color": "#16a34a",
+    "bytes": 1587
+  },
+  "ninjaone": {
+    "file": "assets/logos/ninjaone.png",
+    "domain": "ninjaone.com",
+    "label": "NinjaOne",
+    "color": "#0284c7",
+    "bytes": 528
+  },
+  "nodejs": {
+    "file": "assets/logos/nodejs.png",
+    "domain": "nodejs.org",
+    "label": "Node.js",
+    "color": "#16a34a",
+    "bytes": 1112
+  },
+  "nokia": {
+    "file": "assets/logos/nokia.png",
+    "domain": "nokia.com",
+    "label": "Nokia",
+    "color": "#1d4ed8",
+    "bytes": 504
+  },
+  "nutanix": {
+    "file": "assets/logos/nutanix.png",
+    "domain": "nutanix.com",
+    "label": "Nutanix",
+    "color": "#4f46e5",
+    "bytes": 402
+  },
+  "nvidia": {
+    "file": "assets/logos/nvidia.png",
+    "domain": "nvidia.com",
+    "label": "NVIDIA",
+    "color": "#16a34a",
+    "bytes": 1607
+  },
+  "okta": {
+    "file": "assets/logos/okta.png",
+    "domain": "okta.com",
+    "label": "Okta",
+    "color": "#1d4ed8",
+    "bytes": 3534
+  },
+  "omnissa": {
+    "file": "assets/logos/omnissa.png",
+    "domain": "omnissa.com",
+    "label": "Omnissa",
+    "color": "#4f46e5",
+    "bytes": 698
+  },
+  "onlyoffice": {
+    "file": "assets/logos/onlyoffice.png",
+    "domain": "onlyoffice.com",
+    "label": "ONLYOFFICE",
+    "color": "#ea580c",
+    "bytes": 6217
+  },
+  "oracle": {
+    "file": "assets/logos/oracle.png",
+    "domain": "oracle.com",
+    "label": "Oracle",
+    "color": "#dc2626",
+    "bytes": 1243
+  },
+  "paessler": {
+    "file": "assets/logos/paessler.png",
+    "domain": "paessler.com",
+    "label": "Paessler",
+    "color": "#0284c7",
+    "bytes": 749
+  },
+  "paloaltonetworks": {
+    "file": "assets/logos/paloaltonetworks.png",
+    "domain": "paloaltonetworks.com",
+    "label": "Palo Alto Networks",
+    "color": "#ea580c",
+    "bytes": 575
+  },
+  "peplink": {
+    "file": "assets/logos/peplink.png",
+    "domain": "peplink.com",
+    "label": "Peplink",
+    "color": "#0284c7",
+    "bytes": 533
+  },
+  "php": {
+    "file": "assets/logos/php.png",
+    "domain": "php.net",
+    "label": "PHP",
+    "color": "#4f46e5",
+    "bytes": 647
+  },
+  "pingidentity": {
+    "file": "assets/logos/pingidentity.png",
+    "domain": "pingidentity.com",
+    "label": "Ping Identity",
+    "color": "#be123c",
+    "bytes": 927
+  },
+  "postgresql": {
+    "file": "assets/logos/postgresql.png",
+    "domain": "postgresql.org",
+    "label": "PostgreSQL",
+    "color": "#1d4ed8",
+    "bytes": 1471
+  },
+  "proofpoint": {
+    "file": "assets/logos/proofpoint.png",
+    "domain": "proofpoint.com",
+    "label": "Proofpoint",
+    "color": "#0f172a",
+    "bytes": 646
+  },
+  "proxmox": {
+    "file": "assets/logos/proxmox.png",
+    "domain": "proxmox.com",
+    "label": "Proxmox",
+    "color": "#ea580c",
+    "bytes": 976
+  },
+  "python": {
+    "file": "assets/logos/python.png",
+    "domain": "python.org",
+    "label": "Python",
+    "color": "#2563eb",
+    "bytes": 1058
+  },
+  "radware": {
+    "file": "assets/logos/radware.png",
+    "domain": "radware.com",
+    "label": "Radware",
+    "color": "#2563eb",
+    "bytes": 1034
+  },
+  "rapid7": {
+    "file": "assets/logos/rapid7.png",
+    "domain": "rapid7.com",
+    "label": "Rapid7",
+    "color": "#ea580c",
+    "bytes": 1443
+  },
+  "redhat": {
+    "file": "assets/logos/redhat.png",
+    "domain": "redhat.com",
+    "label": "Red Hat",
+    "color": "#dc2626",
+    "bytes": 1291
+  },
+  "redis": {
+    "file": "assets/logos/redis.png",
+    "domain": "redis.io",
+    "label": "Redis",
+    "color": "#dc2626",
+    "bytes": 846
+  },
+  "retarus": {
+    "file": "assets/logos/retarus.png",
+    "domain": "retarus.com",
+    "label": "Retarus",
+    "color": "#0f172a",
+    "bytes": 507
+  },
+  "riverbed": {
+    "file": "assets/logos/riverbed.png",
+    "domain": "riverbed.com",
+    "label": "Riverbed",
+    "color": "#ea580c",
+    "bytes": 2351
+  },
+  "rockylinux": {
+    "file": "assets/logos/rockylinux.png",
+    "domain": "rockylinux.org",
+    "label": "Rocky Linux",
+    "color": "#16a34a",
+    "bytes": 1279
+  },
+  "rpost": {
+    "file": "assets/logos/rpost.png",
+    "domain": "rpost.com",
+    "label": "RPost",
+    "color": "#dc2626",
+    "bytes": 877
+  },
+  "rubrik": {
+    "file": "assets/logos/rubrik.png",
+    "domain": "rubrik.com",
+    "label": "Rubrik",
+    "color": "#0f766e",
+    "bytes": 853
+  },
+  "ruckus": {
+    "file": "assets/logos/ruckus.png",
+    "domain": "ruckusnetworks.com",
+    "label": "RUCKUS",
+    "color": "#ea580c",
+    "bytes": 1537
+  },
+  "ruijie": {
+    "file": "assets/logos/ruijie.png",
+    "domain": "ruijienetworks.com",
+    "label": "Ruijie",
+    "color": "#0284c7",
+    "bytes": 524
+  },
+  "sailpoint": {
+    "file": "assets/logos/sailpoint.png",
+    "domain": "sailpoint.com",
+    "label": "SailPoint",
+    "color": "#0284c7",
+    "bytes": 737
+  },
+  "sangfor": {
+    "file": "assets/logos/sangfor.png",
+    "domain": "sangfor.com",
+    "label": "Sangfor",
+    "color": "#0369a1",
+    "bytes": 2581
+  },
+  "sap": {
+    "file": "assets/logos/sap.png",
+    "domain": "sap.com",
+    "label": "SAP",
+    "color": "#0284c7",
+    "bytes": 240
+  },
+  "scality": {
+    "file": "assets/logos/scality.png",
+    "domain": "scality.com",
+    "label": "Scality",
+    "color": "#0f766e",
+    "bytes": 1108
+  },
+  "sciencelogic": {
+    "file": "assets/logos/sciencelogic.png",
+    "domain": "sciencelogic.com",
+    "label": "ScienceLogic",
+    "color": "#0284c7",
+    "bytes": 483
+  },
+  "sentinelone": {
+    "file": "assets/logos/sentinelone.png",
+    "domain": "sentinelone.com",
+    "label": "SentinelOne",
+    "color": "#6d28d9",
+    "bytes": 557
+  },
+  "servicenow": {
+    "file": "assets/logos/servicenow.png",
+    "domain": "servicenow.com",
+    "label": "ServiceNow",
+    "color": "#16a34a",
+    "bytes": 1098
+  },
+  "snowflake": {
+    "file": "assets/logos/snowflake.png",
+    "domain": "snowflake.com",
+    "label": "Snowflake",
+    "color": "#0284c7",
+    "bytes": 621
+  },
+  "solarwinds": {
+    "file": "assets/logos/solarwinds.png",
+    "domain": "solarwinds.com",
+    "label": "SolarWinds",
+    "color": "#ea580c",
+    "bytes": 1840
+  },
+  "sonic": {
+    "file": "",
+    "domain": "sonic-net.github.io",
+    "label": "SONiC",
+    "color": "#0284c7",
+    "bytes": 0
+  },
+  "sonicwall": {
+    "file": "assets/logos/sonicwall.png",
+    "domain": "sonicwall.com",
+    "label": "SonicWall",
+    "color": "#ea580c",
+    "bytes": 1128
+  },
+  "sophos": {
+    "file": "assets/logos/sophos.png",
+    "domain": "sophos.com",
+    "label": "Sophos",
+    "color": "#1d4ed8",
+    "bytes": 965
+  },
+  "soti": {
+    "file": "assets/logos/soti.png",
+    "domain": "soti.net",
+    "label": "SOTI",
+    "color": "#0284c7",
+    "bytes": 1751
+  },
+  "splunk": {
+    "file": "assets/logos/splunk.png",
+    "domain": "splunk.com",
+    "label": "Splunk",
+    "color": "#16a34a",
+    "bytes": 2330
+  },
+  "staffbase": {
+    "file": "assets/logos/staffbase.png",
+    "domain": "staffbase.com",
+    "label": "Staffbase",
+    "color": "#2563eb",
+    "bytes": 795
+  },
+  "sublime": {
+    "file": "assets/logos/sublime.png",
+    "domain": "sublime.security",
+    "label": "Sublime Security",
+    "color": "#0f172a",
+    "bytes": 716
+  },
+  "sumologic": {
+    "file": "assets/logos/sumologic.png",
+    "domain": "sumologic.com",
+    "label": "Sumo Logic",
+    "color": "#1d4ed8",
+    "bytes": 562
+  },
+  "supermicro": {
+    "file": "assets/logos/supermicro.png",
+    "domain": "supermicro.com",
+    "label": "Supermicro",
+    "color": "#0f766e",
+    "bytes": 800
+  },
+  "suse": {
+    "file": "assets/logos/suse.png",
+    "domain": "suse.com",
+    "label": "SUSE",
+    "color": "#16a34a",
+    "bytes": 1107
+  },
+  "tanium": {
+    "file": "assets/logos/tanium.png",
+    "domain": "tanium.com",
+    "label": "Tanium",
+    "color": "#dc2626",
+    "bytes": 1475
+  },
+  "teamviewer": {
+    "file": "assets/logos/teamviewer.png",
+    "domain": "teamviewer.com",
+    "label": "TeamViewer",
+    "color": "#0284c7",
+    "bytes": 739
+  },
+  "terraform": {
+    "file": "assets/logos/terraform.png",
+    "domain": "terraform.io",
+    "label": "Terraform",
+    "color": "#6d28d9",
+    "bytes": 595
+  },
+  "transmit": {
+    "file": "assets/logos/transmit.png",
+    "domain": "transmitsecurity.com",
+    "label": "Transmit Security",
+    "color": "#0f172a",
+    "bytes": 982
+  },
+  "trellix": {
+    "file": "assets/logos/trellix.png",
+    "domain": "trellix.com",
+    "label": "Trellix",
+    "color": "#2563eb",
+    "bytes": 714
+  },
+  "trendmicro": {
+    "file": "assets/logos/trendmicro.png",
+    "domain": "trendmicro.com",
+    "label": "Trend Micro",
+    "color": "#dc2626",
+    "bytes": 3118
+  },
+  "ubiquiti": {
+    "file": "assets/logos/ubiquiti.png",
+    "domain": "ui.com",
+    "label": "Ubiquiti",
+    "color": "#0284c7",
+    "bytes": 888
+  },
+  "varonis": {
+    "file": "assets/logos/varonis.png",
+    "domain": "varonis.com",
+    "label": "Varonis",
+    "color": "#dc2626",
+    "bytes": 611
+  },
+  "vastdata": {
+    "file": "assets/logos/vastdata.png",
+    "domain": "vastdata.com",
+    "label": "VAST Data",
+    "color": "#0f172a",
+    "bytes": 596
+  },
+  "veeam": {
+    "file": "assets/logos/veeam.png",
+    "domain": "veeam.com",
+    "label": "Veeam",
+    "color": "#16a34a",
+    "bytes": 1020
+  },
+  "versa": {
+    "file": "assets/logos/versa.png",
+    "domain": "versa-networks.com",
+    "label": "Versa Networks",
+    "color": "#2563eb",
+    "bytes": 1139
+  },
+  "vmware": {
+    "file": "assets/logos/vmware.png",
+    "domain": "vmware.com",
+    "label": "VMware",
+    "color": "#0284c7",
+    "bytes": 1022
+  },
+  "watchguard": {
+    "file": "assets/logos/watchguard.png",
+    "domain": "watchguard.com",
+    "label": "WatchGuard",
+    "color": "#dc2626",
+    "bytes": 858
+  },
+  "windows": {
+    "file": "assets/logos/windows.png",
+    "domain": "microsoft.com",
+    "label": "Windows",
+    "color": "#0284c7",
+    "bytes": 177
+  },
+  "workjam": {
+    "file": "assets/logos/workjam.png",
+    "domain": "workjam.com",
+    "label": "WorkJam",
+    "color": "#2563eb",
+    "bytes": 1355
+  },
+  "xfusion": {
+    "file": "",
+    "domain": "xfusion.com",
+    "label": "xFusion",
+    "color": "#ea580c",
+    "bytes": 0
+  },
+  "zabbix": {
+    "file": "assets/logos/zabbix.png",
+    "domain": "zabbix.com",
+    "label": "Zabbix",
+    "color": "#dc2626",
+    "bytes": 262
+  },
+  "zimbra": {
+    "file": "assets/logos/zimbra.png",
+    "domain": "zimbra.com",
+    "label": "Zimbra",
+    "color": "#0284c7",
+    "bytes": 477
+  },
+  "zoom": {
+    "file": "assets/logos/zoom.png",
+    "domain": "zoom.us",
+    "label": "Zoom",
+    "color": "#2563eb",
+    "bytes": 1575
+  }
+}

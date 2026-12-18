@@ -15,7 +15,7 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 import glob
 import json
@@ -28,6 +28,9 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DASH = os.path.join(ROOT, "dashboard")
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from logo_utils import SESAME_CALC_SVG, LOGO_CSS, build_logo_js
 TEMPLATE_PATH = os.path.join(ROOT, "mini-app", "it-calculator", "index.html")
 OUT_PATH = os.path.join(HERE, "calculator.html")
 
@@ -580,7 +583,7 @@ function swCard(f){
     '<div class="card-h">'+
       '<button type="button" class="hbtn" data-t="'+f.id+'" aria-expanded="false">'+
         '<span class="grow">'+
-          '<span class="ven">'+esc(f.v)+'</span>'+
+          '<span class="ven" style="display:inline-flex;align-items:center;gap:5px">'+(window.sesameLogoPair?window.sesameLogoPair(f.v,f.p,''):'')+'<span>'+esc(f.v)+'</span></span>'+
           '<span class="nm">'+esc(f.p)+'</span>'+
           '<span class="meta">'+
             '<span class="chip cat">'+esc(f.catZh)+'</span>'+
@@ -785,9 +788,15 @@ def build_calculator() -> dict:
     meta = data["meta"]
     verified = meta["verified"] or "最新"
 
-    # 1. 加入返回新聞中心導覽列及計數機增強樣式
-    html = html.replace("</style>", BACK_BAR_CSS + "</style>", 1)
+    # 1. 加入返回新聞中心導覽列及計數機增強樣式 + Sesame Logo & 廠商 Logo
+    html = html.replace("</style>", BACK_BAR_CSS + LOGO_CSS + "</style>", 1)
     html = html.replace('<header class="top">\n', '<header class="top">\n' + BACK_BAR_HTML, 1)
+    html = html.replace(
+        '<div class="top-in">\n    <div>\n      <span class="kicker">Procurement Ledger · 香港 IT 採購</span>\n      <h1>IT 選型與授權計數機</h1>\n    </div>',
+        '<div class="top-in">\n    <div style="display:flex;align-items:center;gap:11px">\n      <div style="flex:0 0 auto" aria-hidden="true">' + SESAME_CALC_SVG + '</div>\n      <div>\n        <span class="kicker">Procurement Ledger · 香港 IT 採購</span>\n        <h1>IT 選型與授權計數機</h1>\n      </div>\n    </div>',
+        1,
+    )
+    html = html.replace('<script type="application/json" id="app-data">', f'<script>{build_logo_js()}</script>\n<script type="application/json" id="app-data">', 1)
 
     # 1b. 升級 Tab 2 軟件授權工具列與計算機（支援自訂計法、填銀碼、Range 與續約試算）
     if TAB2_TOOLBAR_OLD in html:
