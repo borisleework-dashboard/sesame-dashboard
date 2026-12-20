@@ -168,7 +168,21 @@ def build_logo_js():
     ['riverbed','riverbed'],['soti','soti'],['sailpoint','sailpoint'],['sciencelogic','sciencelogic'],
     ['staffbase','staffbase'],['sublime','sublime'],['sumo logic','sumologic'],['tanium','tanium'],
     ['document foundation','libreoffice'],['transmit','transmit'],['trellix','trellix'],['varonis','varonis'],
-    ['workjam','workjam'],['bmc','bmc']
+    ['workjam','workjam'],['bmc','bmc'],
+    ['zte','zte'],['dptech','dptech'],['qianxin','qianxin'],['奇安信','qianxin'],
+    ['venustech','venustech'],['啟明星辰','venustech'],['nsfocus','nsfocus'],['綠盟','nsfocus'],
+    ['topsec','topsec'],['天融信','topsec'],['maipu','maipu'],['邁普','maipu'],
+    ['sugon','sugon'],['曙光','sugon'],['kylinsoft','kylinsoft'],['麒麟','kylinsoft'],
+    ['uniontech','uniontech'],['統信','uniontech'],['openeuler','openeuler'],
+    ['openanolis','openanolis'],['龍蜥','openanolis'],['zstack','zstack'],['smartx','smartx'],
+    ['aishu','aishu'],['愛數','aishu'],['scutech','scutech'],['鼎甲','scutech'],
+    ['oceanbase','oceanbase'],['pingcap','pingcap'],['tidb','pingcap'],
+    ['dameng','dameng'],['達夢','dameng'],['kingbase','kingbase'],['金倉','kingbase'],
+    ['alibaba','alibabacloud'],['阿里','alibabacloud'],['tencent','tencentcloud'],['騰訊','tencentcloud'],
+    ['360','360sec'],['coremail','coremail'],['feishu','feishu'],['飛書','feishu'],
+    ['dingtalk','dingtalk'],['釘釘','dingtalk'],['wecom','wecom'],['企業微信','wecom'],
+    ['kingsoft','wps'],['wps','wps'],['金山','wps'],['dbappsecurity','dbappsecurity'],['安恆','dbappsecurity'],
+    ['bamboocloud','bamboocloud'],['竹雲','bamboocloud'],['leagsoft','leagsoft'],['聯軟','leagsoft']
   ];
   function escA(s){{ return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }}
   function findSlug(text){{

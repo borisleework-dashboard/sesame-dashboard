@@ -1,4 +1,11 @@
 {
+  "360sec": {
+    "file": "assets/logos/360sec.png",
+    "domain": "360.net",
+    "label": "360 數字安全",
+    "color": "#16a34a",
+    "bytes": 631
+  },
   "a10": {
     "file": "assets/logos/a10.png",
     "domain": "a10networks.com",
@@ -34,12 +41,26 @@
     "color": "#dc2626",
     "bytes": 592
   },
+  "aishu": {
+    "file": "",
+    "domain": "aishu.cn",
+    "label": "AISHU 愛數",
+    "color": "#2563eb",
+    "bytes": 0
+  },
   "ale": {
     "file": "assets/logos/ale.png",
     "domain": "al-enterprise.com",
     "label": "ALE",
     "color": "#4f46e5",
     "bytes": 890
+  },
+  "alibabacloud": {
+    "file": "assets/logos/alibabacloud.png",
+    "domain": "alibabacloud.com",
+    "label": "Alibaba Cloud 阿里雲",
+    "color": "#ea580c",
+    "bytes": 407
   },
   "alliedtelesis": {
     "file": "assets/logos/alliedtelesis.png",
@@ -103,6 +124,13 @@
     "label": "HPE Aruba",
     "color": "#ea580c",
     "bytes": 390
+  },
+  "bamboocloud": {
+    "file": "assets/logos/bamboocloud.png",
+    "domain": "bamboocloud.com",
+    "label": "BambooCloud 竹雲科技",
+    "color": "#16a34a",
+    "bytes": 2082
   },
   "barracuda": {
     "file": "assets/logos/barracuda.png",
@@ -230,6 +258,13 @@
     "color": "#0f766e",
     "bytes": 558
   },
+  "coremail": {
+    "file": "assets/logos/coremail.png",
+    "domain": "coremail.cn",
+    "label": "Coremail",
+    "color": "#1d4ed8",
+    "bytes": 815
+  },
   "couchbase": {
     "file": "assets/logos/couchbase.png",
     "domain": "couchbase.com",
@@ -251,6 +286,13 @@
     "color": "#1e3a8a",
     "bytes": 575
   },
+  "dameng": {
+    "file": "",
+    "domain": "dameng.com",
+    "label": "Dameng 達夢數據",
+    "color": "#1d4ed8",
+    "bytes": 0
+  },
   "darktrace": {
     "file": "assets/logos/darktrace.png",
     "domain": "darktrace.com",
@@ -271,6 +313,13 @@
     "label": "Datadog",
     "color": "#6d28d9",
     "bytes": 1309
+  },
+  "dbappsecurity": {
+    "file": "assets/logos/dbappsecurity.png",
+    "domain": "dbappsecurity.com.cn",
+    "label": "DBAPPSecurity 安恆信息",
+    "color": "#1d4ed8",
+    "bytes": 2085
   },
   "ddn": {
     "file": "assets/logos/ddn.png",
@@ -300,12 +349,26 @@
     "color": "#0369a1",
     "bytes": 388
   },
+  "dingtalk": {
+    "file": "assets/logos/dingtalk.png",
+    "domain": "dingtalk.com",
+    "label": "DingTalk 釘釘",
+    "color": "#2563eb",
+    "bytes": 787
+  },
   "docker": {
     "file": "assets/logos/docker.png",
     "domain": "docker.com",
     "label": "Docker",
     "color": "#0284c7",
     "bytes": 951
+  },
+  "dptech": {
+    "file": "assets/logos/dptech.png",
+    "domain": "dptech.com",
+    "label": "DPtech 迪普科技",
+    "color": "#1d4ed8",
+    "bytes": 1093
   },
   "drupal": {
     "file": "assets/logos/drupal.png",
@@ -390,6 +453,13 @@
     "label": "F5",
     "color": "#dc2626",
     "bytes": 1337
+  },
+  "feishu": {
+    "file": "assets/logos/feishu.png",
+    "domain": "feishu.cn",
+    "label": "Feishu 飛書",
+    "color": "#0284c7",
+    "bytes": 756
   },
   "firstup": {
     "file": "assets/logos/firstup.png",
@@ -622,6 +692,13 @@
     "color": "#0284c7",
     "bytes": 961
   },
+  "kingbase": {
+    "file": "",
+    "domain": "kingbase.com.cn",
+    "label": "Kingbase 人大金倉",
+    "color": "#b91c1c",
+    "bytes": 0
+  },
   "knowbe4": {
     "file": "assets/logos/knowbe4.png",
     "domain": "knowbe4.com",
@@ -636,12 +713,26 @@
     "color": "#2563eb",
     "bytes": 5324
   },
+  "kylinsoft": {
+    "file": "",
+    "domain": "kylinos.cn",
+    "label": "KylinSoft 麒麟軟件",
+    "color": "#dc2626",
+    "bytes": 0
+  },
   "lakeside": {
     "file": "assets/logos/lakeside.png",
     "domain": "lakesidesoftware.com",
     "label": "Lakeside",
     "color": "#0284c7",
     "bytes": 1178
+  },
+  "leagsoft": {
+    "file": "assets/logos/leagsoft.png",
+    "domain": "leagsoft.com",
+    "label": "Leagsoft 聯軟科技",
+    "color": "#0284c7",
+    "bytes": 210
   },
   "lenovo": {
     "file": "assets/logos/lenovo.png",
@@ -684,6 +775,13 @@
     "label": "LogicMonitor",
     "color": "#0284c7",
     "bytes": 552
+  },
+  "maipu": {
+    "file": "",
+    "domain": "maipu.com",
+    "label": "Maipu 邁普",
+    "color": "#1d4ed8",
+    "bytes": 0
   },
   "manageengine": {
     "file": "assets/logos/manageengine.png",
@@ -797,6 +895,13 @@
     "color": "#1d4ed8",
     "bytes": 504
   },
+  "nsfocus": {
+    "file": "assets/logos/nsfocus.png",
+    "domain": "nsfocus.com.cn",
+    "label": "NSFOCUS 綠盟科技",
+    "color": "#16a34a",
+    "bytes": 924
+  },
   "nutanix": {
     "file": "assets/logos/nutanix.png",
     "domain": "nutanix.com",
@@ -810,6 +915,13 @@
     "label": "NVIDIA",
     "color": "#16a34a",
     "bytes": 1607
+  },
+  "oceanbase": {
+    "file": "assets/logos/oceanbase.png",
+    "domain": "oceanbase.com",
+    "label": "OceanBase",
+    "color": "#2563eb",
+    "bytes": 1241
   },
   "okta": {
     "file": "assets/logos/okta.png",
@@ -831,6 +943,20 @@
     "label": "ONLYOFFICE",
     "color": "#ea580c",
     "bytes": 6217
+  },
+  "openanolis": {
+    "file": "assets/logos/openanolis.png",
+    "domain": "openanolis.cn",
+    "label": "OpenAnolis 龍蜥",
+    "color": "#ea580c",
+    "bytes": 978
+  },
+  "openeuler": {
+    "file": "assets/logos/openeuler.png",
+    "domain": "openeuler.org",
+    "label": "openEuler",
+    "color": "#1e3a8a",
+    "bytes": 1472
   },
   "oracle": {
     "file": "assets/logos/oracle.png",
@@ -867,6 +993,13 @@
     "color": "#4f46e5",
     "bytes": 647
   },
+  "pingcap": {
+    "file": "assets/logos/pingcap.png",
+    "domain": "pingcap.com",
+    "label": "PingCAP TiDB",
+    "color": "#dc2626",
+    "bytes": 572
+  },
   "pingidentity": {
     "file": "assets/logos/pingidentity.png",
     "domain": "pingidentity.com",
@@ -901,6 +1034,13 @@
     "label": "Python",
     "color": "#2563eb",
     "bytes": 1058
+  },
+  "qianxin": {
+    "file": "assets/logos/qianxin.png",
+    "domain": "qianxin.com",
+    "label": "Qianxin 奇安信",
+    "color": "#dc2626",
+    "bytes": 900
   },
   "radware": {
     "file": "assets/logos/radware.png",
@@ -1014,6 +1154,13 @@
     "color": "#0284c7",
     "bytes": 483
   },
+  "scutech": {
+    "file": "",
+    "domain": "scutech.com",
+    "label": "SCUTECH 鼎甲科技",
+    "color": "#0369a1",
+    "bytes": 0
+  },
   "sentinelone": {
     "file": "assets/logos/sentinelone.png",
     "domain": "sentinelone.com",
@@ -1027,6 +1174,13 @@
     "label": "ServiceNow",
     "color": "#16a34a",
     "bytes": 1098
+  },
+  "smartx": {
+    "file": "assets/logos/smartx.png",
+    "domain": "smartx.com",
+    "label": "SmartX 志凌海納",
+    "color": "#1d4ed8",
+    "bytes": 651
   },
   "snowflake": {
     "file": "assets/logos/snowflake.png",
@@ -1091,6 +1245,13 @@
     "color": "#0f172a",
     "bytes": 716
   },
+  "sugon": {
+    "file": "",
+    "domain": "sugon.com",
+    "label": "Sugon 中科曙光",
+    "color": "#0284c7",
+    "bytes": 0
+  },
   "sumologic": {
     "file": "assets/logos/sumologic.png",
     "domain": "sumologic.com",
@@ -1126,12 +1287,26 @@
     "color": "#0284c7",
     "bytes": 739
   },
+  "tencentcloud": {
+    "file": "assets/logos/tencentcloud.png",
+    "domain": "cloud.tencent.com",
+    "label": "Tencent Cloud 騰訊雲",
+    "color": "#0284c7",
+    "bytes": 906
+  },
   "terraform": {
     "file": "assets/logos/terraform.png",
     "domain": "terraform.io",
     "label": "Terraform",
     "color": "#6d28d9",
     "bytes": 595
+  },
+  "topsec": {
+    "file": "",
+    "domain": "topsec.com.cn",
+    "label": "Topsec 天融信",
+    "color": "#dc2626",
+    "bytes": 0
   },
   "transmit": {
     "file": "assets/logos/transmit.png",
@@ -1161,6 +1336,13 @@
     "color": "#0284c7",
     "bytes": 888
   },
+  "uniontech": {
+    "file": "",
+    "domain": "uniontech.com",
+    "label": "UnionTech 統信軟件",
+    "color": "#2563eb",
+    "bytes": 0
+  },
   "varonis": {
     "file": "assets/logos/varonis.png",
     "domain": "varonis.com",
@@ -1181,6 +1363,13 @@
     "label": "Veeam",
     "color": "#16a34a",
     "bytes": 1020
+  },
+  "venustech": {
+    "file": "assets/logos/venustech.png",
+    "domain": "venustech.com.cn",
+    "label": "Venustech 啟明星辰",
+    "color": "#1e40af",
+    "bytes": 1874
   },
   "versa": {
     "file": "assets/logos/versa.png",
@@ -1203,6 +1392,13 @@
     "color": "#dc2626",
     "bytes": 858
   },
+  "wecom": {
+    "file": "assets/logos/wecom.png",
+    "domain": "work.weixin.qq.com",
+    "label": "WeCom 企業微信",
+    "color": "#0284c7",
+    "bytes": 1991
+  },
   "windows": {
     "file": "assets/logos/windows.png",
     "domain": "microsoft.com",
@@ -1216,6 +1412,13 @@
     "label": "WorkJam",
     "color": "#2563eb",
     "bytes": 1355
+  },
+  "wps": {
+    "file": "assets/logos/wps.png",
+    "domain": "wps.cn",
+    "label": "WPS 金山辦公",
+    "color": "#dc2626",
+    "bytes": 1121
   },
   "xfusion": {
     "file": "",
@@ -1244,5 +1447,19 @@
     "label": "Zoom",
     "color": "#2563eb",
     "bytes": 1575
+  },
+  "zstack": {
+    "file": "assets/logos/zstack.png",
+    "domain": "zstack.io",
+    "label": "ZStack 雲軸科技",
+    "color": "#0284c7",
+    "bytes": 436
+  },
+  "zte": {
+    "file": "assets/logos/zte.png",
+    "domain": "zte.com.cn",
+    "label": "ZTE 中興通訊",
+    "color": "#0284c7",
+    "bytes": 311
   }
 }
