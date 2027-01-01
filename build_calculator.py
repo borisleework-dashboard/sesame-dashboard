@@ -15,7 +15,57 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
+
+import string
+
+CALC_LOADER_JS = r"""
+(function(){
+  var DATA_URL = '$data_url';
+  var bar = document.getElementById('bootBar');
+  var started = false, dataText = null, dataErr = '';
+  var logosReady = (typeof window.sesameLogoImg === 'function');
+  function say(msg, err){ if(bar){ bar.textContent = msg; if(err){ bar.className = 'bootbar err'; } } }
+  function hideBar(){ if(bar && bar.parentNode){ bar.parentNode.removeChild(bar); } }
+  function tryStart(){
+    if(started || dataText === null || !logosReady){ return; }
+    if(dataErr){ say('資料載入失敗：' + dataErr + '（請重新整理或檢查網絡）', true); return; }
+    started = true;
+    try{
+      document.getElementById('app-data').textContent = dataText;
+      window.__CALC_BOOT__();
+      hideBar();
+    }catch(err){
+      say('頁面初始化失敗：' + ((err && err.message) || err), true);
+      if(window.console && console.error){ console.error(err); }
+    }
+    try{
+      if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+        navigator.serviceWorker.register('sw.js').catch(function(){});
+      }
+    }catch(e){}
+  }
+  var tries = 0;
+  function pollLogos(){
+    if(logosReady || typeof window.sesameLogoImg === 'function'){ logosReady = true; tryStart(); return; }
+    tries++;
+    if(tries > 120){
+      window.sesameLogoImg = window.sesameLogoImg || function(){ return ''; };
+      window.sesameLogoPair = window.sesameLogoPair || function(){ return ''; };
+      window.sesameLogoSlug = window.sesameLogoSlug || function(){ return ''; };
+      window.sesameOrigin = window.sesameOrigin || function(){ return ''; };
+      window.sesameOriginTag = window.sesameOriginTag || function(){ return ''; };
+      logosReady = true; tryStart(); return;
+    }
+    setTimeout(pollLogos, 50);
+  }
+  pollLogos();
+  if(typeof fetch !== 'function'){ dataErr = '此瀏覽器不支援 fetch'; dataText = ''; tryStart(); return; }
+  fetch(DATA_URL).then(function(r){ if(!r.ok){ throw new Error('HTTP ' + r.status); } return r.text(); })
+    .then(function(t){ dataText = t; tryStart(); })
+    .catch(function(e){ dataErr = (e && e.message) ? e.message : String(e); dataText = ''; tryStart(); });
+})();
+"""
 
 import glob
 import json
@@ -30,7 +80,8 @@ ROOT = os.path.dirname(HERE)
 DASH = os.path.join(ROOT, "dashboard")
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-from logo_utils import SESAME_CALC_SVG, LOGO_CSS, build_logo_js
+from logo_utils import SESAME_CALC_SVG, LOGO_CSS, build_logo_js, logos_asset
+import publish_assets
 TEMPLATE_PATH = os.path.join(ROOT, "mini-app", "it-calculator", "index.html")
 OUT_PATH = os.path.join(HERE, "calculator.html")
 
@@ -796,7 +847,11 @@ def build_calculator() -> dict:
         '<div class="top-in">\n    <div style="display:flex;align-items:center;gap:11px">\n      <div style="flex:0 0 auto" aria-hidden="true">' + SESAME_CALC_SVG + '</div>\n      <div>\n        <span class="kicker">Procurement Ledger · 香港 IT 採購</span>\n        <h1>IT 選型與授權計數機</h1>\n      </div>\n    </div>',
         1,
     )
-    html = html.replace('<script type="application/json" id="app-data">', f'<script>{build_logo_js()}</script>\n<script type="application/json" id="app-data">', 1)
+    logos_rel, logos_hash = logos_asset()
+    logos_url = f'{logos_rel}?v={logos_hash}'
+    # 2027-01-02 效能優化：logo JS 共用 publish/assets/logos.js（外部 defer）；唔再逐頁內嵌
+    html = html.replace('</head>', f'<script src="{logos_url}" defer></script>\n</head>', 1)
+    html = html.replace('<body>', '<body>\n' + publish_assets.BOOT_BAR_HTML, 1)
 
     # 1b. 升級 Tab 2 軟件授權工具列與計算機（支援自訂計法、填銀碼、Range 與續約試算）
     if TAB2_TOOLBAR_OLD in html:
@@ -834,12 +889,37 @@ def build_calculator() -> dict:
         '',
     )
 
-    # 4. 注入即時 app-data JSON
-    data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    # 4. 2027-01-02 效能優化：資料拆去 publish/data/calc.json（?v=<sha256_8>），
+    #    #app-data 留空，app 碼包成 window.__CALC_BOOT__，等 JSON 同 logos.js 到齊才啟動。
+    data_text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    data_dir = os.path.join(HERE, "data")
+    os.makedirs(data_dir, exist_ok=True)
+    data_bytes = data_text.encode("utf-8")
+    with open(os.path.join(data_dir, "calc.json"), "wb") as fh:
+        fh.write(data_bytes)
+    calc_hash = publish_assets.sha8(data_bytes)
+    calc_url = f"data/calc.json?v={calc_hash}"
+
     pattern = r'(<script type="application/json" id="app-data">).*?(</script>)'
     if not re.search(pattern, html, re.S):
         raise SystemExit("範本中找不到 #app-data script 標籤")
-    html = re.sub(pattern, lambda m: m.group(1) + data_json + m.group(2), html, count=1, flags=re.S)
+    html = re.sub(pattern, lambda m: m.group(1) + m.group(2), html, count=1, flags=re.S)
+
+    m = re.search(r'<script type="application/json" id="app-data">\s*</script>\s*<script>(.*?)</script>\s*</body>', html, re.S)
+    if not m:
+        raise SystemExit("範本中找不到 app script（#app-data 之後）")
+    app_code = m.group(1)
+    app_min = publish_assets.minify_js_safe(app_code, "calc-app")
+    loader_js = string.Template(CALC_LOADER_JS).substitute(data_url=calc_url)
+    wrapped = ("<script>window.__CALC_BOOT__ = function(){\n" + app_min + "\n};\n</script>\n"
+               "<script>" + loader_js + "</script>\n</body>")
+    html = html[:m.start()] + '<script type="application/json" id="app-data"></script>\n' + wrapped + html[m.end():]
+
+    # 5. 共用 CSS 最後過一次安全壓縮（只刪註釋與多餘空白）
+    sm = re.search(r'<style>(.*?)</style>', html, re.S)
+    if sm:
+        css_min = publish_assets.minify_css(sm.group(1) + "\n" + publish_assets.BOOT_CSS)
+        html = html[:sm.start(1)] + css_min + html[sm.end(1):]
 
     with open(OUT_PATH, "w", encoding="utf-8") as fh:
         fh.write(html)

@@ -34,6 +34,24 @@
 | `sec=<事件 id>` | 開資安事件分頁並只顯示該宗（如 `sec-hw-028`、`sec-048`） |
 | `q=<關鍵字>` | 預填產品搜尋 |
 
+## 2027-01-02 效能優化（A＋B＋C）
+
+- **拆分資料**：`hardware.html`／`software.html`／`calculator.html`／`index.html` 變成薄外殼，
+  資料放 `data/`（全部用 `?v=<sha256_8>` 版本查詢）：
+  `hw.json`、`sw.json`、`calc.json`、`hub-core.json`，以及首頁 lazy 載入的
+  `hub-sec-detail.json`（打開／展開資安事件才 fetch 完整時間線與摘要）、
+  `hub-prod-detail.json`（打開硬件產品詳情才 fetch spec／note）。
+- **共用 `assets/logos.js?v=<hash>`**：4 頁不再各自內嵌 ~24KB 同一段 logo JS；
+  `dashboard/*.html` 單檔離線版仍然內嵌，唔受影響。
+- **`search-worker.js`**：首頁全局搜尋用 Web Worker（`Worker` 不可用時自動退回主執行緒）。
+- **`sw.js`**：Service Worker——HTML 導覽 Network-First、版本化 JSON／assets／worker Cache-First，
+  `activate` 清舊 `sesame-cache-*`；只在 https／localhost／127.0.0.1 註冊。
+- **搜尋框**：4 頁全部搜尋輸入 150ms debounce ＋ IME composition guard；索引字串（`_q`／`_f.text`／`_fq`）
+  於資料載入時一次過建好；首頁長列表（資安／EOL／新聞／搜尋結果）漸進式渲染（每次 50 筆＋「顯示更多」）。
+- **CSS／JS 安全壓縮**：`publish/publish_assets.py` 只刪註釋與多餘空白（保留字串、regex、換行），
+  每段 JS 用 dukpy 做語法檢查，失敗自動用原文。
+- 以上全部由 `python3 publish/sync.py` 每次自動重產（含清除陳舊 `data/*.json`）。
+
 ## 更新方式
 
 ```bash

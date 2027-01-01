@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Shared real vendor/product logo resolver & Sesame header emblems."""
+__version__ = "1.0.0"
+
 import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST_PATH = os.path.join(HERE, "assets", "logo-manifest.json")
+LOGOS_JS_PATH = os.path.join(HERE, "assets", "logos.js")
 
 # Sesame Dashboard header SVG emblems (grass-green Sesame character + context icon)
 SESAME_HUB_SVG = (
@@ -83,6 +86,29 @@ LOGO_CSS_DARK = r"""
 """
 
 ORIGINS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dashboard", "vendor_origins.json")
+
+def emit_logos_js(minify=True):
+    """Write publish/assets/logos.js once for the 4 published pages.
+
+    Returns (relative_path, sha256_8) so callers can reference it with
+    ``assets/logos.js?v=<hash>``. Standalone dashboard/*.html keep the inline
+    copy (built by build.py / software build.py) so they stay single-file.
+    """
+    import publish_assets
+    src = build_logo_js()
+    if minify:
+        src = publish_assets.minify_js_safe(src, "assets/logos.js")
+    data = src.encode("utf-8")
+    os.makedirs(os.path.dirname(LOGOS_JS_PATH), exist_ok=True)
+    with open(LOGOS_JS_PATH, "wb") as f:
+        f.write(data)
+    return "assets/logos.js", publish_assets.sha8(data)
+
+
+def logos_asset():
+    """Always (re)emits assets/logos.js deterministically and returns (path, hash)."""
+    return emit_logos_js()
+
 
 def load_origins():
     if os.path.exists(ORIGINS_PATH):

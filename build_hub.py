@@ -21,7 +21,7 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 
 import datetime as dt
 import importlib.util
@@ -40,8 +40,9 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from logo_utils import (
     SESAME_HUB_SVG, SESAME_HW_SVG, SESAME_SW_SVG, SESAME_CALC_SVG,
-    LOGO_CSS, build_logo_js,
+    LOGO_CSS, build_logo_js, logos_asset,
 )
+import publish_assets
 
 HKT = dt.timezone(dt.timedelta(hours=8))
 NOW = dt.datetime.now(HKT)
@@ -50,8 +51,17 @@ RECENT_DAYS = 30
 RECENT_FROM = TODAY - dt.timedelta(days=RECENT_DAYS)
 
 OUT_PATH = os.path.join(HERE, "index.html")
+DATA_DIR = os.path.join(HERE, "data")
 HUB_EXTRA = os.path.join(DASH, "hub-extra.json")
 PROGRAM_STATE = os.path.join(ROOT, "scripts", "program_versions.json")
+
+# 2027-01-02 效能優化：首頁資料拆分為三個 JSON（全部 ?v=<sha256_8> 快取版本）
+#   data/hub-core.json        首頁／搜尋所需精簡資料（安全事件去掉 timeline／summary／patched／source；
+#                             硬件產品去掉 spec／note）
+#   data/hub-sec-detail.json  資安事件 id → {timeline, summary, patched, source}（展開時才 lazy fetch）
+#   data/hub-prod-detail.json 硬件產品 p<i> → {spec, note}（打開產品詳情時才 lazy fetch）
+SEC_DETAIL_FIELDS = ("timeline", "summary", "patched", "source")
+PROD_DETAIL_FIELDS = ("spec", "note")
 
 
 def program_version() -> str:
@@ -892,6 +902,16 @@ def build_payload():
         ev["href"] = sec_href(ev.get("src"), ev.get("id"))
         ev["dash"] = {"hw": HW_PAGE, "sw": SW_PAGE}.get(ev.get("src"), "")
         ev["dash_label"] = {"hw": "硬件 Dashboard", "sw": "軟件 Dashboard"}.get(ev.get("src"), "")
+        # 預先計好「最新動態」（原本由前端從 timeline 抽最後一筆；拆走 timeline 後仍可顯示）
+        tl = ev.get("timeline") or []
+        pick = None
+        for t in tl:
+            td = _parse_date(t.get("date"))
+            if td is not None and td <= TODAY:
+                pick = t
+        if pick is None and tl:
+            pick = tl[-1]
+        ev["tl_last"] = (" · ".join([str(x) for x in ((pick or {}).get("date"), (pick or {}).get("event")) if x])) if pick else ""
 
     industry = load_industry_news(hw_news, sw_news, extra,
                                    {f["id"]: (f["vendor"], f["product"]) for f in families})
@@ -1302,12 +1322,16 @@ JS = r"""
   var S = {tab:'home', hubQ:'', hubChip:'', secQ:'', secSrc:'all', secSev:'all',
            secKev:false, secWont:false, secLight:'', secOpen:{}, eolQ:'', eolSrc:'all',
            eolStatus:'all', eolOpen:{}, newsQ:'', newsCat:'all', newsOpen:{}, hubLimit:6,
+           hubShow:{sec:50, product:50, eol:50, news:50}, hubGroups:null,
+           secLimit:50, eolLimit:50, newsLimit:50, secFocus:'',
            homeWin:'7d', homeOpen:{sec:true, eol:true, news:true},
            rendered:{home:true},
            /* 狀態記憶（Fix 3）：已看／上次查看／主頁捲動位置／是否由主頁跳入 */
            viewed:{}, lastItem:null, homeScrollY:0, cameFromHome:false};
   var BOOTED = false;
   var RETURN_FROM_DASH = false;
+  var PAGE_LIMIT = 50;   /* 漸進式渲染：每次顯示 50 筆 + 「顯示更多」 */
+  var CFG = (typeof window !== 'undefined' && window.__HUB_CFG__) ? window.__HUB_CFG__ : {};
 
   /* ---------------- helpers ---------------- */
   function $(id){ return document.getElementById(id); }
@@ -1347,6 +1371,95 @@ JS = r"""
   }
   function setHTML(id, html){ var el = $(id); if(el){ el.innerHTML = html; } }
   function setText(id, txt){ var el = $(id); if(el){ el.textContent = txt; } }
+
+  /* ---------------- Phase A：150ms debounce + IME composition guard ---------------- */
+  function bindSearchInput(el, apply){
+    if(!el){ return; }
+    var t = null, composing = false;
+    function fire(){
+      t = null;
+      apply(el.value);
+    }
+    function schedule(){
+      if(t){ clearTimeout(t); }
+      t = setTimeout(fire, 150);
+    }
+    el.addEventListener('compositionstart', function(){ composing = true; });
+    el.addEventListener('compositionend', function(){ composing = false; schedule(); });
+    el.addEventListener('input', function(ev){
+      if(composing || (ev && ev.isComposing)){ return; }
+      schedule();
+    });
+    el.__cancelDebounce = function(){ if(t){ clearTimeout(t); t = null; } };
+  }
+
+  /* ---------------- Phase B：lazy detail loading (split JSON) ---------------- */
+  var DETAIL = {sec:null, secErr:'', secPending:false, secCbs:[], prod:null, prodErr:'', prodPending:false, prodCbs:[]};
+  function jsonFetch(url){
+    return fetch(url).then(function(r){
+      if(!r.ok){ throw new Error('HTTP ' + r.status); }
+      return r.json();
+    });
+  }
+  function runCbs(list){
+    var cbs = list.splice(0, list.length);
+    for(var i = 0; i < cbs.length; i++){
+      try{ cbs[i](); }catch(e){}
+    }
+  }
+  function loadSecDetail(cb){
+    if(typeof cb === 'function'){ DETAIL.secCbs.push(cb); }
+    if(DETAIL.sec){ runCbs(DETAIL.secCbs); return; }
+    if(DETAIL.secPending){ return; }
+    DETAIL.secErr = '';
+    DETAIL.secPending = true;
+    jsonFetch(CFG.secDetail || 'data/hub-sec-detail.json').then(function(map){
+      DETAIL.secPending = false;
+      DETAIL.sec = map || {};
+      for(var i = 0; i < D.security.length; i++){
+        var e = D.security[i], d = DETAIL.sec[e.id];
+        if(d){
+          if(d.timeline){ e.timeline = d.timeline; }
+          if(d.summary !== undefined){ e.summary = d.summary; }
+          if(d.patched !== undefined){ e.patched = d.patched; }
+          if(d.source !== undefined){ e.source = d.source; }
+          e._detail = true;
+        }
+      }
+      runCbs(DETAIL.secCbs);
+    }).catch(function(err){
+      DETAIL.secPending = false;
+      DETAIL.secErr = String((err && err.message) || err);
+      runCbs(DETAIL.secCbs);
+    });
+  }
+  function loadProdDetail(cb){
+    if(typeof cb === 'function'){ DETAIL.prodCbs.push(cb); }
+    if(DETAIL.prod){ runCbs(DETAIL.prodCbs); return; }
+    if(DETAIL.prodPending){ return; }
+    DETAIL.prodErr = '';
+    DETAIL.prodPending = true;
+    jsonFetch(CFG.prodDetail || 'data/hub-prod-detail.json').then(function(map){
+      DETAIL.prodPending = false;
+      DETAIL.prod = map || {};
+      for(var id in DETAIL.prod){
+        if(Object.prototype.hasOwnProperty.call(DETAIL.prod, id)){
+          var p = PROD_BY_ID[id];
+          if(p){
+            var d = DETAIL.prod[id];
+            if(d.spec !== undefined){ p.spec = d.spec; }
+            if(d.note !== undefined){ p.note = d.note; }
+            p._detail = true;
+          }
+        }
+      }
+      runCbs(DETAIL.prodCbs);
+    }).catch(function(err){
+      DETAIL.prodPending = false;
+      DETAIL.prodErr = String((err && err.message) || err);
+      runCbs(DETAIL.prodCbs);
+    });
+  }
 
   /* ---------------- 狀態記憶：sessionStorage（唔支援時暫存喺記憶體） ---------------- */
   var MEM = {};
@@ -1541,42 +1654,43 @@ JS = r"""
   var PROD_BY_ID = {};
   function buildIndex(){
     var i, e, n, p;
+    /* Phase A：資料載入時一次過預建小寫搜尋索引 _q；每次按鍵只做 indexOf，不再逐次 concat／lowercase */
     for(i = 0; i < D.security.length; i++){
       e = D.security[i];
+      e._q = norm([e.title, e.adv, e.cves.join(' '), e.status_label, e.patch_label, e.severity,
+                   e.src, e.dash_label,
+                   e.products.map(function(x){ return x.v + ' ' + x.m; }).join(' ')].join(' '));
       IDX.push({t:'sec', id:e.id, title:e.title, sub:[e.adv].concat(e.cves).slice(0,4).join(' · '),
-        date:e.latest, sev:e.severity, kev:e.kev, cat:'',
-        hay: norm([e.title, e.adv, e.cves.join(' '), e.summary, e.patched,
-                   e.products.map(function(x){ return x.v + ' ' + x.m; }).join(' '),
-                   e.timeline.map(function(x){ return x.event + ' ' + x.detail; }).join(' ')].join(' '))});
+        date:e.latest, sev:e.severity, kev:!!e.kev, st:e.status_label || '', cat:'', hay:e._q});
     }
     for(i = 0; i < D.products.length; i++){
       p = D.products[i]; p._id = 'p' + i; PROD_BY_ID[p._id] = p;
-      IDX.push({t:'product', id:p._id, title:p.vendor + ' ' + p.model, st:p.status,
+      p._q = norm([p.vendor, p.model, p.cat, p.category, p.tier, p.status, p.latest, p.port || ''].join(' '));
+      IDX.push({t:'product', id:p._id, title:p.vendor + ' ' + p.model, st:p.status || '',
         sub:[p.cat, p.status, p.latest].filter(Boolean).join(' · '), date:p.verified, sev:'', kev:false, cat:'',
-        href:p.href || '', go:'在硬件 Dashboard 開啟此產品',
-        hay: norm([p.vendor, p.model, p.cat, p.category, p.tier, p.status, p.latest,
-                   (p.spec || []).join(' '), p.note, p.port || ''].join(' '))});
+        href:p.href || '', go:'在硬件 Dashboard 開啟此產品', hay:p._q});
     }
     for(i = 0; i < D.software.length; i++){
       p = D.software[i]; p._id = 's' + i;
-      IDX.push({t:'product', id:p._id, title:p.vendor + ' ' + p.product, st:p.status,
+      p._q = norm([p.vendor, p.product, p.cat, p.category, p.status, p.latest, p.aliases,
+                   p.status_note, p.next ? (p.next.version + ' ' + p.next.label) : ''].join(' '));
+      IDX.push({t:'product', id:p._id, title:p.vendor + ' ' + p.product, st:p.status || '',
         sub:[p.cat, p.status, p.latest].filter(Boolean).join(' · '), date:p.verified, sev:'', kev:false, cat:'',
-        href:p.href || '', go:'在軟件 Dashboard 開啟此家族',
-        hay: norm([p.vendor, p.product, p.cat, p.category, p.status, p.latest, p.aliases,
-                   p.status_note, p.next ? (p.next.version + ' ' + p.next.label) : ''].join(' '))});
+        href:p.href || '', go:'在軟件 Dashboard 開啟此家族', hay:p._q});
     }
     for(i = 0; i < D.eol.length; i++){
       e = D.eol[i];
+      e._q = norm([e.name, e.vendor, e.cat, e.status, e.version, e.eos, e.eol, e.note, e.flags.join(' ')].join(' '));
       IDX.push({t:'eol', id:e.id, title:e.name, sub:[e.vendor, e.cat, e.status].filter(Boolean).join(' · '),
-        date:e.eos_iso || e.eol_iso, sev:'', kev:false, cat:'',
+        date:e.eos_iso || e.eol_iso, sev:'', kev:false, cat:'', st:e.status || '',
         href:e.href || '', go:(e.src === 'sw' ? '在軟件 Dashboard 開啟此家族' : '在硬件 Dashboard 開啟此產品'),
-        hay: norm([e.name, e.vendor, e.cat, e.status, e.version, e.eos, e.eol, e.note, e.flags.join(' ')].join(' '))});
+        hay:e._q});
     }
     for(i = 0; i < D.industry.length; i++){
       n = D.industry[i];
+      n._q = norm([n.title, n.summary, n.products.map(function(x){ return x.v + ' ' + x.m; }).join(' ')].join(' '));
       IDX.push({t:'news', id:n.id, title:n.title, sub:[n.date, n.vendor || ''].filter(Boolean).join(' · '),
-        date:n.date, sev:'', kev:false, cat:n.cat,
-        hay: norm([n.title, n.summary, n.products.map(function(x){ return x.v + ' ' + x.m; }).join(' ')].join(' '))});
+        date:n.date, sev:'', kev:false, cat:n.cat, st:'', hay:n._q});
     }
   }
 
@@ -1593,18 +1707,84 @@ JS = r"""
     }
   }
   var GROUP_LABEL = {sec:'🛡️ 資安事件', product:'📦 產品規格', eol:'⏳ EOL · EOS', news:'📰 業界新聞'};
+  var GROUP_TAB = {sec:'資安中心', eol:'EOL／EOS', news:'業界新聞'};
+
+  /* ---------------- Phase C：Web Worker 搜尋（不可用時自動退回主執行緒） ---------------- */
+  var WORKER = {w:null, ready:false, failed:false, seq:0, answered:0, timer:null};
+  var HUB_DEBUG = {worker:false, workerReady:0, workerResult:0, workerFallback:0};
+  if(typeof window !== 'undefined'){ window.__HUB_DEBUG__ = HUB_DEBUG; }
+  function initWorker(){
+    if(typeof Worker !== 'function' || !CFG.worker){ WORKER.failed = true; return; }
+    try{
+      var w = new Worker(CFG.worker);
+      WORKER.w = w;
+      w.onmessage = function(ev){
+        var msg = ev && ev.data;
+        if(!msg){ return; }
+        if(msg.type === 'ready'){ WORKER.ready = true; HUB_DEBUG.workerReady++; return; }
+        if(msg.type === 'result'){
+          WORKER.answered = msg.id;
+          HUB_DEBUG.workerResult++;
+          if(WORKER.timer){ clearTimeout(WORKER.timer); WORKER.timer = null; }
+          if(msg.id === WORKER.seq){ applyHubMatches(msg.ids || []); }
+        }
+      };
+      w.onerror = function(){
+        WORKER.failed = true; WORKER.ready = false; WORKER.w = null; HUB_DEBUG.workerFallback++;
+        if(S.hubQ || S.hubChip){ runHubSync(); }
+      };
+      var rows = [];
+      for(var i = 0; i < IDX.length; i++){
+        var it = IDX[i];
+        rows.push([it.t, it.id, it.hay, it.kev ? 1 : 0, it.st || '', it.cat || '']);
+      }
+      w.postMessage({type:'init', rows:rows});
+    }catch(e){
+      WORKER.failed = true; WORKER.w = null;
+    }
+  }
   function runHub(){
     var toks = tokens(S.hubQ);
     var active = toks.length > 0 || S.hubChip !== '';
     var box = $('hubResults');
-    if(!active){ box.hidden = true; box.innerHTML = ''; return; }
-    var groups = {sec:[], product:[], eol:[], news:[]};
+    if(!active){ box.hidden = true; box.innerHTML = ''; S.hubGroups = null; return; }
+    if(WORKER.w && WORKER.ready && !WORKER.failed){
+      var seq = ++WORKER.seq;
+      WORKER.w.postMessage({type:'search', id:seq, q:S.hubQ, chip:S.hubChip});
+      if(WORKER.timer){ clearTimeout(WORKER.timer); }
+      WORKER.timer = setTimeout(function(){
+        if(WORKER.seq === seq && WORKER.answered !== seq){
+          WORKER.failed = true; WORKER.w = null; HUB_DEBUG.workerFallback++; runHubSync();   /* worker 無回應 → 即時退回主執行緒 */
+        }
+      }, 900);
+      return;
+    }
+    runHubSync();
+  }
+  function runHubSync(){
+    var toks = tokens(S.hubQ);
+    var ids = [];
     for(var i = 0; i < IDX.length; i++){
       var it = IDX[i];
       if(!facetMatch(it)){ continue; }
       if(toks.length && !allMatch(it.hay, toks)){ continue; }
-      groups[it.t].push(it);
+      ids.push(i);
     }
+    applyHubMatches(ids);
+  }
+  function applyHubMatches(ids){
+    var groups = {sec:[], product:[], eol:[], news:[]};
+    for(var i = 0; i < ids.length; i++){
+      var it = IDX[ids[i]];
+      if(it && groups[it.t]){ groups[it.t].push(it); }
+    }
+    S.hubGroups = groups;
+    renderHubResults();
+  }
+  function renderHubResults(){
+    var groups = S.hubGroups;
+    var box = $('hubResults');
+    if(!groups){ return; }
     var total = groups.sec.length + groups.product.length + groups.eol.length + groups.news.length;
     var out = [];
     out.push('<div class="res-head">搜尋結果<span class="n">' + total + ' 筆' +
@@ -1617,9 +1797,10 @@ JS = r"""
     ['sec','product','eol','news'].forEach(function(k){
       var list = groups[k];
       if(!list.length){ return; }
+      var lim = S.hubShow[k] || PAGE_LIMIT;
       out.push('<div class="res-group"><div class="res-head">' + GROUP_LABEL[k] +
         ' <span class="n">' + list.length + ' 筆</span></div>');
-      var shown = list.slice(0, S.hubLimit);
+      var shown = list.slice(0, lim);
       shown.forEach(function(it){
         var meta = [];
         if(it.t === 'sec'){ meta.push(sevBadge(it.sev)); if(it.kev){ meta.push('<span class="b b-kev">CISA KEV</span>'); } }
@@ -1640,18 +1821,23 @@ JS = r"""
         }
       });
       if(list.length > shown.length){
-        if(k === 'product'){
-          /* 產品還有更多：直接去兩個 Dashboard 用同一關鍵字搜尋（?q= 深層連結） */
+        out.push('<button class="res list-more" type="button" data-act="hubmore" data-t="' + k + '">▼ 顯示更多' +
+          GROUP_LABEL[k].replace(/^\S+\s/, '') + '（還有 ' + (list.length - shown.length) + ' 筆，每次載入 50 筆）</button>');
+      }
+      if(k === 'product'){
+        if(list.length > 6){
+          /* 產品搜尋：亦可直接去兩個 Dashboard 用同一關鍵字搜尋（?q= 深層連結） */
           var qEnc = encodeURIComponent(S.hubQ || '');
-          out.push('<div class="res-more">還有 ' + (list.length - shown.length) + ' 筆 — 在 Dashboard 睇全部：' +
+          out.push('<div class="res-more">共 ' + list.length + ' 筆 — 在 Dashboard 睇全部：' +
             '<a class="res-go2" href="hardware.html?q=' + qEnc + '&from=hub" data-hub-go data-kind="product" data-id="">' +
             '硬件 Dashboard 搜尋 →</a>' +
             '<a class="res-go2" href="software.html?q=' + qEnc + '&from=hub" data-hub-go data-kind="product" data-id="">' +
             '軟件 Dashboard 搜尋 →</a></div>');
-        }else{
-          out.push('<button class="res" data-act="resmore" data-t="' + k + '"><div class="t" style="color:#1d4ed8">' +
-            '還有 ' + (list.length - shown.length) + ' 筆，切換到' + GROUP_LABEL[k].replace(/^\S+\s/, '') + '查看全部 →</div></button>');
         }
+      }else if(GROUP_TAB[k]){
+        out.push('<div class="res-more">在' + GROUP_TAB[k] + '分頁睇全部：' +
+          '<button class="res-go2" type="button" style="border:0;background:none;padding:0" data-act="resmore" data-t="' + k + '">切換到' +
+          GROUP_TAB[k] + '查看全部 →</button></div>');
       }
       out.push('</div>');
     });
@@ -1905,8 +2091,10 @@ JS = r"""
     renderHome();
   }
   function tlLast(e){
-    var tl = e.timeline || [];
-    if(!tl.length){ return ''; }
+    /* timeline 已拆去 hub-sec-detail.json：核心資料用預先計好的 tl_last；詳情載入後用完整 timeline */
+    if(!e.timeline){ return e.tl_last || ''; }
+    var tl = e.timeline;
+    if(!tl.length){ return e.tl_last || ''; }
     var pick = null;
     for(var i = 0; i < tl.length; i++){
       var d = daysFrom(tl[i].date);
@@ -1953,42 +2141,66 @@ JS = r"""
       if(!ignoreLight && S.secLight && e.light !== S.secLight){ return false; }
       if(S.secKev && !e.kev){ return false; }
       if(S.secWont && e.status !== 'wont_fix'){ return false; }
-      if(toks.length){
-        var hay = norm([e.title, e.adv, e.cves.join(' '), e.summary, e.patched,
-          e.products.map(function(p){ return p.v + ' ' + p.m; }).join(' ')].join(' '));
-        if(!allMatch(hay, toks)){ return false; }
-      }
+      if(toks.length && !allMatch(e._q || '', toks)){ return false; }
       return true;
     });
   }
   function renderSec(){
     S.rendered['sec'] = true;
     var list = secFiltered();
-    setText('secCount', '顯示 ' + list.length + ' / ' + D.security.length + ' 宗');
-    var html = list.map(function(e){
-      var open = S.secOpen[e.id] ? ' open' : '';
-      var tl = e.timeline.map(function(t){
-        return '<li><span class="d">' + esc(t.date || '—') + '</span>' +
-          (t.event ? '<span class="e">' + esc(t.event) + '</span>' : '') +
-          '<span class="x">' + esc(t.detail) + '</span></li>';
-      }).join('');
-      var prods = e.products.slice(0, 40).map(function(p){
-        if(window.__makeLogoTag){
-          return window.__makeLogoTag(p.v, p.m, p.href, e.src, 'sec', e.id, e.title);
-        }
-        return '<span class="prod-chip">' + (p.v ? '<b>' + esc(p.v) + '</b> ' : '') + esc(p.m) + '</span>';
-      }).join('');
-      if(e.products.length > 40){ prods += '<span class="prod-chip">+' + (e.products.length - 40) + '</span>'; }
+    var total = list.length;
+    var lim = Math.min(S.secLimit || PAGE_LIMIT, total);
+    setText('secCount', '顯示 ' + lim + ' / ' + total + ' 宗' + (total !== D.security.length ? '（庫內共 ' + D.security.length + ' 宗）' : ''));
+    var html = list.slice(0, lim).map(function(e){
+      var isOpen = !!S.secOpen[e.id];
+      var open = isOpen ? ' open' : '';
       var leadSec = (e.products && e.products.length)
         ? sesameLogoPair(e.products[0].v, e.products[0].m, '')
         : sesameLogoImg(e.title, '', e.title);
-      var tags = [];
-      if(e.kev){ tags.push('<span class="b b-kev">CISA KEV' + (e.kev_due ? ' · 限期 ' + esc(e.kev_due) : '') + '</span>'); }
-      e.cves.slice(0, 8).forEach(function(c){ tags.push('<span class="b b-info mono">' + esc(c) + '</span>'); });
-      if(e.cves.length > 8){ tags.push('<span class="b b-info">+' + (e.cves.length - 8) + '</span>'); }
-      var src = e.source && e.source.url
-        ? '<a href="' + esc(e.source.url) + '" target="_blank" rel="noopener">' + esc(e.source.label || e.source.url) + '</a>'
-        : esc((e.source && e.source.label) || '');
+      var body = '';
+      if(isOpen){
+        if(e._detail){
+          var tl = (e.timeline || []).map(function(t){
+            return '<li><span class="d">' + esc(t.date || '—') + '</span>' +
+              (t.event ? '<span class="e">' + esc(t.event) + '</span>' : '') +
+              '<span class="x">' + esc(t.detail) + '</span></li>';
+          }).join('');
+          var prods = e.products.slice(0, 40).map(function(p){
+            if(window.__makeLogoTag){
+              return window.__makeLogoTag(p.v, p.m, p.href, e.src, 'sec', e.id, e.title);
+            }
+            return '<span class="prod-chip">' + (p.v ? '<b>' + esc(p.v) + '</b> ' : '') + esc(p.m) + '</span>';
+          }).join('');
+          if(e.products.length > 40){ prods += '<span class="prod-chip">+' + (e.products.length - 40) + '</span>'; }
+          var tags = [];
+          if(e.kev){ tags.push('<span class="b b-kev">CISA KEV' + (e.kev_due ? ' · 限期 ' + esc(e.kev_due) : '') + '</span>'); }
+          e.cves.slice(0, 8).forEach(function(c){ tags.push('<span class="b b-info mono">' + esc(c) + '</span>'); });
+          if(e.cves.length > 8){ tags.push('<span class="b b-info">+' + (e.cves.length - 8) + '</span>'); }
+          var src = e.source && e.source.url
+            ? '<a href="' + esc(e.source.url) + '" target="_blank" rel="noopener">' + esc(e.source.label || e.source.url) + '</a>'
+            : esc((e.source && e.source.label) || '');
+          body = '<p class="sum">' + fmt(e.summary) + '</p>' +
+            '<dl class="kv">' +
+              '<dt>首次發現</dt><dd>' + esc(e.first_seen || '未公布') + '</dd>' +
+              '<dt>修補狀態</dt><dd>' + esc(e.patch_label) + '</dd>' +
+              (e.patched ? '<dt>修補版本</dt><dd>' + esc(e.patched) + '</dd>' : '') +
+              (e.cvss !== null && e.cvss !== undefined ? '<dt>CVSS</dt><dd>' + esc(e.cvss) + '</dd>' : '') +
+              (e.kev_due ? '<dt>KEV 限期</dt><dd>' + esc(e.kev_due) + '</dd>' : '') +
+              '<dt>最後更新</dt><dd>' + esc(e.latest || '未公布') + '</dd>' +
+            '</dl>' +
+            (tl ? '<div class="lab" style="font-size:11.5px;font-weight:700;color:#6b7280;margin:0 0 6px">完整時間線</div><ol class="tl">' + tl + '</ol>' : '') +
+            (prods ? '<div class="lab" style="font-size:11.5px;font-weight:700;color:#6b7280;margin:0 0 6px">受影響產品（' + e.products.length + '）</div><div class="prods">' + prods + '</div>' : '') +
+            (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') +
+            '<div class="srcline" style="margin-top:10px">來源：' + (src || '未提供') + '</div>' +
+            (e.href ? '<div class="srcline" style="margin-top:8px"><a class="golink" href="' + esc(e.href) + '"' +
+              ' data-hub-go data-kind="sec" data-id="' + esc(e.id) + '" data-title="' + esc(e.title) + '">' +
+              '在' + esc(e.dash_label || 'Dashboard') + ' 開啟此公告 →</a></div>' : '');
+        }else{
+          body = '<div class="ev-load">' + (DETAIL.secErr
+            ? '完整內容載入失敗：' + esc(DETAIL.secErr)
+            : '⏳ 正在載入完整時間線與詳情…') + '</div>';
+        }
+      }
       return '<article class="ev sev-' + esc(e.severity) + open + seenCls('sec', e.id) + '" id="ev-' + esc(e.id) + '">' +
         '<button class="ev-h" data-act="ev" data-id="' + esc(e.id) + '">' +
           '<div class="l1"><span class="caret">' + (open ? '▾' : '▸') + '</span>' +
@@ -1999,25 +2211,11 @@ JS = r"""
             '<span>' + esc(e.latest) + '</span>' + seenBadge('sec', e.id) + '</div>' +
           '<div class="t">' + esc(e.title) + '</div>' +
         '</button>' +
-        '<div class="ev-b">' +
-          '<p class="sum">' + fmt(e.summary) + '</p>' +
-          '<dl class="kv">' +
-            '<dt>首次發現</dt><dd>' + esc(e.first_seen || '未公布') + '</dd>' +
-            '<dt>修補狀態</dt><dd>' + esc(e.patch_label) + '</dd>' +
-            (e.patched ? '<dt>修補版本</dt><dd>' + esc(e.patched) + '</dd>' : '') +
-            (e.cvss !== null && e.cvss !== undefined ? '<dt>CVSS</dt><dd>' + esc(e.cvss) + '</dd>' : '') +
-            (e.kev_due ? '<dt>KEV 限期</dt><dd>' + esc(e.kev_due) + '</dd>' : '') +
-            '<dt>最後更新</dt><dd>' + esc(e.latest || '未公布') + '</dd>' +
-          '</dl>' +
-          (tl ? '<div class="lab" style="font-size:11.5px;font-weight:700;color:#6b7280;margin:0 0 6px">完整時間線</div><ol class="tl">' + tl + '</ol>' : '') +
-          (prods ? '<div class="lab" style="font-size:11.5px;font-weight:700;color:#6b7280;margin:0 0 6px">受影響產品（' + e.products.length + '）</div><div class="prods">' + prods + '</div>' : '') +
-          (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') +
-          '<div class="srcline" style="margin-top:10px">來源：' + (src || '未提供') + '</div>' +
-          (e.href ? '<div class="srcline" style="margin-top:8px"><a class="golink" href="' + esc(e.href) + '"' +
-            ' data-hub-go data-kind="sec" data-id="' + esc(e.id) + '" data-title="' + esc(e.title) + '">' +
-            '在' + esc(e.dash_label || 'Dashboard') + ' 開啟此公告 →</a></div>' : '') +
-        '</div></article>';
+        '<div class="ev-b">' + body + '</div></article>';
     });
+    if(total > lim){
+      html.push('<button class="list-more" type="button" data-act="listmore" data-list="sec">▼ 顯示更多資安事件（還有 ' + (total - lim) + ' 宗，每次載入 50 宗）</button>');
+    }
     setHTML('secList', html.join('') || '<div class="res-empty">無符合條件嘅資安事件。</div>');
     var sevCounts = {critical:0, high:0, medium:0, low:0, info:0};
     secFiltered(true).forEach(function(e){ if(sevCounts[e.severity] !== undefined){ sevCounts[e.severity]++; } });
@@ -2048,18 +2246,18 @@ JS = r"""
     return D.eol.filter(function(r){
       if(S.eolSrc !== 'all' && r.src !== S.eolSrc){ return false; }
       if(S.eolStatus !== 'all' && r.flags.indexOf(S.eolStatus) < 0){ return false; }
-      if(toks.length){
-        var hay = norm([r.name, r.vendor, r.cat, r.status, r.version, r.eos, r.eol, r.note].join(' '));
-        if(!allMatch(hay, toks)){ return false; }
-      }
+      if(toks.length && !allMatch(r._q || '', toks)){ return false; }
       return true;
     });
   }
   function renderEol(){
     S.rendered['eol'] = true;
     var list = eolFiltered();
-    setText('eolCount', '顯示 ' + list.length + ' / ' + D.eol.length + ' 項（硬件 ' + M.eol_hw + ' · 軟件 ' + M.eol_sw + '）');
-    var html = list.map(function(r){
+    var total = list.length;
+    var lim = Math.min(S.eolLimit || PAGE_LIMIT, total);
+    setText('eolCount', '顯示 ' + lim + ' / ' + total + ' 項' + (total !== D.eol.length ? '（庫內共 ' + D.eol.length + ' 項）' : '') +
+      '（硬件 ' + M.eol_hw + ' · 軟件 ' + M.eol_sw + '）');
+    var html = list.slice(0, lim).map(function(r){
       var open = S.eolOpen[r.id];
       var cls = 'eol f-' + (r.flags.indexOf('NEAR90') >= 0 ? 'NEAR90'
         : (r.flags.indexOf('EOL') >= 0 ? 'EOL'
@@ -2079,6 +2277,9 @@ JS = r"""
           (r.note && r.note.length > 70 ? '<button class="more2" data-act="eol-note" data-id="' + esc(r.id) + '">' + (open ? '收起' : '展開備註') + '</button>' : '') +
         '</div></article>';
     });
+    if(total > lim){
+      html.push('<button class="list-more" type="button" data-act="listmore" data-list="eol">▼ 顯示更多 EOL／EOS（還有 ' + (total - lim) + ' 項，每次載入 50 項）</button>');
+    }
     setHTML('eolList', html.join('') || '<div class="res-empty">無符合條件嘅 EOL／EOS 項目。</div>');
     setText('eolN_all', D.eol.length);
     setText('eolN_hw', M.eol_hw);
@@ -2099,18 +2300,17 @@ JS = r"""
     var toks = tokens(S.newsQ);
     return D.industry.filter(function(n){
       if(S.newsCat !== 'all' && n.cat !== S.newsCat){ return false; }
-      if(toks.length){
-        var hay = norm([n.title, n.summary, n.products.map(function(p){ return p.v + ' ' + p.m; }).join(' ')].join(' '));
-        if(!allMatch(hay, toks)){ return false; }
-      }
+      if(toks.length && !allMatch(n._q || '', toks)){ return false; }
       return true;
     });
   }
   function renderNews(){
     S.rendered['news'] = true;
     var list = newsFiltered();
-    setText('newsCount', '顯示 ' + list.length + ' / ' + D.industry.length + ' 則');
-    var html = list.map(function(n){
+    var total = list.length;
+    var lim = Math.min(S.newsLimit || PAGE_LIMIT, total);
+    setText('newsCount', '顯示 ' + lim + ' / ' + total + ' 則' + (total !== D.industry.length ? '（庫內共 ' + D.industry.length + ' 則）' : ''));
+    var html = list.slice(0, lim).map(function(n){
       var open = S.newsOpen[n.id];
       var src = n.source && n.source.url
         ? '<a href="' + esc(n.source.url) + '" target="_blank" rel="noopener">' + esc(n.source.label || '來源連結') + '</a>'
@@ -2132,6 +2332,9 @@ JS = r"""
           (src ? '<span style="color:#6b7280">' + src + '</span>' : '') +
         '</div></article>';
     });
+    if(total > lim){
+      html.push('<button class="list-more" type="button" data-act="listmore" data-list="news">▼ 顯示更多業界新聞（還有 ' + (total - lim) + ' 則，每次載入 50 則）</button>');
+    }
     setHTML('newsList', html.join('') || '<div class="res-empty">無符合條件嘅業界新聞。</div>');
     var cats = {all:D.industry.length};
     D.industry.forEach(function(n){ cats[n.cat] = (cats[n.cat] || 0) + 1; });
@@ -2142,12 +2345,15 @@ JS = r"""
   }
 
   /* ---------------- detail modal (hardware / software) ---------------- */
-  function openProduct(id){
-    var p = PROD_BY_ID[id];
-    if(!p){ return; }
+  function scrollToEl(el){
+    if(!el){ return; }
+    window.scrollTo({top: el.getBoundingClientRect().top + window.pageYOffset - 70, behavior:'smooth'});
+    el.classList.add('hl');
+    setTimeout(function(){ el.classList.remove('hl'); }, 2600);
+  }
+  function buildProductModal(p, loading){
     var isHw = !!p.model;
     var title = p.vendor + ' ' + (p.model || p.product);
-    markViewed('product', id, title);
     var rows = [];
     function kv(k, v){ if(v){ rows.push('<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>'); } }
     if(isHw){
@@ -2172,24 +2378,51 @@ JS = r"""
         ' data-kind="product" data-id="' + esc(p._id) + '" data-title="' + esc(title) + '">' +
         (isHw ? '在硬件 Dashboard 開啟此產品 →' : '在軟件 Dashboard 開啟此家族 →') + '</a></div>'
       : '';
+    var specHtml = '';
+    if(isHw){
+      if(p._detail || DETAIL.prod){
+        if(p.spec && p.spec.length){
+          specHtml = '<div class="lab">主要規格</div><ul>' +
+            p.spec.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+        }
+        if(p.note){ specHtml += '<div class="lab">備註</div><p style="font-size:12.8px;color:#3b4250;margin:0">' + esc(p.note) + '</p>'; }
+      }else if(loading){
+        specHtml = '<div class="lab">主要規格</div><div class="res-empty">⏳ 正在載入完整規格…</div>';
+      }else if(DETAIL.prodErr){
+        specHtml = '<div class="lab">主要規格</div><div class="res-empty">完整規格載入失敗：' + esc(DETAIL.prodErr) + '</div>';
+      }
+    }
     var html = '<div class="modal-h"><p class="t" style="display:flex;align-items:center;gap:8px">' +
       sesameLogoPair(p.vendor, p.model || p.product, 'vlogo-md') + '<span>' + esc(title) + '</span></p>' +
       '<button class="x" data-act="close-modal">✕</button></div>' +
-      '<div class="modal-b">' + go + '<dl class="kv">' + rows.join('') + '</dl>' +
-      (isHw && p.spec && p.spec.length ? '<div class="lab">主要規格</div><ul>' +
-        p.spec.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="modal-b">' + go + '<dl class="kv">' + rows.join('') + '</dl>' + specHtml +
       (p.status_note ? '<div class="lab">生命週期備註</div><p style="font-size:12.8px;color:#3b4250;margin:0">' + esc(p.status_note) + '</p>' : '') +
-      (isHw && p.note ? '<div class="lab">備註</div><p style="font-size:12.8px;color:#3b4250;margin:0">' + esc(p.note) + '</p>' : '') +
       '<div class="lab">連結</div><div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px">' + links.join('') + '</div>' +
       (p.verified ? '<p style="font-size:11.5px;color:#6b7280;margin-top:14px">查證日：' + esc(p.verified) + '</p>' : '') +
       '</div>';
     var m = $('modal');
+    if(!m){ return; }
     m.innerHTML = '<div class="modal-card">' + html + '</div>';
     m.hidden = false;
     document.body.style.overflow = 'hidden';
   }
+  function openProduct(id){
+    var p = PROD_BY_ID[id];
+    if(!p){ return; }
+    var isHw = !!p.model;
+    var title = p.vendor + ' ' + (p.model || p.product);
+    markViewed('product', id, title);
+    /* 硬件產品：spec／note 已拆去 hub-prod-detail.json，第一次打開才 lazy fetch */
+    if(isHw && !p._detail && DETAIL.prod === null){
+      buildProductModal(p, true);
+      loadProdDetail(function(){ buildProductModal(p, false); });
+      return;
+    }
+    buildProductModal(p, false);
+  }
   function closeModal(){
     var m = $('modal');
+    if(!m){ return; }
     m.hidden = true; m.innerHTML = '';
     document.body.style.overflow = '';
   }
@@ -2199,19 +2432,22 @@ JS = r"""
     captureScroll();
     var ev0 = SEC_BY_ID[id];
     markViewed('sec', id, ev0 ? ev0.title : '');
-    S.secQ = ''; S.secSrc = 'all';
-    $('secQ').value = '';
+    S.secQ = ''; S.secSrc = 'all'; S.secSev = 'all';
+    var sq = $('secQ');
+    if(sq){ if(sq.__cancelDebounce){ sq.__cancelDebounce(); } sq.value = ''; }
     setSecSeg('secSrc', 'all'); setSecSeg('secSev', 'all');
     S.secKev = false; S.secWont = false; S.secLight = '';
     $('secKev').checked = false; $('secWont').checked = false;
     S.secOpen[id] = true;
+    /* 漸進式渲染：目標事件若在第 50 宗之後，先把上限擴到包含它 */
+    var idx = 0;
+    for(var i = 0; i < D.security.length; i++){ if(D.security[i].id === id){ idx = i; break; } }
+    if(idx >= (S.secLimit || PAGE_LIMIT)){ S.secLimit = Math.ceil((idx + 1) / PAGE_LIMIT) * PAGE_LIMIT; }
     renderSec();
     setTab('sec', true);
-    var el = $('ev-' + id);
-    if(el){
-      window.scrollTo({top: el.getBoundingClientRect().top + window.pageYOffset - 70, behavior:'smooth'});
-      el.classList.add('hl');
-      setTimeout(function(){ el.classList.remove('hl'); }, 2600);
+    scrollToEl($('ev-' + id));
+    if(ev0 && !ev0._detail){
+      loadSecDetail(function(){ renderSec(); scrollToEl($('ev-' + id)); });
     }
   }
   function openEol(id){
@@ -2220,15 +2456,15 @@ JS = r"""
     captureScroll();
     markViewed('eol', id, r.vendor + ' ' + r.name);
     S.eolQ = ''; S.eolSrc = 'all'; S.eolStatus = 'all';
-    $('eolQ').value = ''; setSecSeg('eolSrc', 'all'); setSecSeg('eolStatus', 'all');
+    var eq = $('eolQ');
+    if(eq){ if(eq.__cancelDebounce){ eq.__cancelDebounce(); } eq.value = ''; }
+    setSecSeg('eolSrc', 'all'); setSecSeg('eolStatus', 'all');
     S.eolOpen[id] = true;
+    var fl = eolFiltered(), idx = -1;
+    for(var i = 0; i < fl.length; i++){ if(fl[i].id === id){ idx = i; break; } }
+    if(idx >= (S.eolLimit || PAGE_LIMIT)){ S.eolLimit = Math.ceil((idx + 1) / PAGE_LIMIT) * PAGE_LIMIT; }
     renderEol(); setTab('eol', true);
-    var el = $('eol-' + id);
-    if(el){
-      window.scrollTo({top: el.getBoundingClientRect().top + window.pageYOffset - 70, behavior:'smooth'});
-      el.classList.add('hl');
-      setTimeout(function(){ el.classList.remove('hl'); }, 2600);
-    }
+    scrollToEl($('eol-' + id));
   }
   function openNews(id){
     var n = NEWS_BY_ID[id];
@@ -2236,15 +2472,15 @@ JS = r"""
     captureScroll();
     markViewed('news', id, n.title);
     S.newsQ = ''; S.newsCat = 'all';
-    $('newsQ').value = ''; setSecSeg('newsCat', 'all');
+    var nq = $('newsQ');
+    if(nq){ if(nq.__cancelDebounce){ nq.__cancelDebounce(); } nq.value = ''; }
+    setSecSeg('newsCat', 'all');
     S.newsOpen[id] = true;
+    var fl = newsFiltered(), idx = -1;
+    for(var i = 0; i < fl.length; i++){ if(fl[i].id === id){ idx = i; break; } }
+    if(idx >= (S.newsLimit || PAGE_LIMIT)){ S.newsLimit = Math.ceil((idx + 1) / PAGE_LIMIT) * PAGE_LIMIT; }
     renderNews(); setTab('news', true);
-    var el = $('news-' + id);
-    if(el){
-      window.scrollTo({top: el.getBoundingClientRect().top + window.pageYOffset - 70, behavior:'smooth'});
-      el.classList.add('hl');
-      setTimeout(function(){ el.classList.remove('hl'); }, 2600);
-    }
+    scrollToEl($('news-' + id));
   }
   function setSecSeg(group, val){
     var btns = document.querySelectorAll('[data-seg="' + group + '"] button');
@@ -2325,9 +2561,17 @@ JS = r"""
     }else if(a === 'resmore'){
       var k2 = act.getAttribute('data-t');
       setTab(k2);
-      if(k2 === 'sec'){ S.secQ = S.hubQ; $('secQ').value = S.hubQ; renderSec(); }
-      if(k2 === 'eol'){ S.eolQ = S.hubQ; $('eolQ').value = S.hubQ; renderEol(); }
-      if(k2 === 'news'){ S.newsQ = S.hubQ; $('newsQ').value = S.hubQ; renderNews(); }
+      if(k2 === 'sec'){ S.secQ = S.hubQ; $('secQ').value = S.hubQ; S.secLimit = PAGE_LIMIT; renderSec(); }
+      if(k2 === 'eol'){ S.eolQ = S.hubQ; $('eolQ').value = S.hubQ; S.eolLimit = PAGE_LIMIT; renderEol(); }
+      if(k2 === 'news'){ S.newsQ = S.hubQ; $('newsQ').value = S.hubQ; S.newsLimit = PAGE_LIMIT; renderNews(); }
+    }else if(a === 'hubmore'){
+      var hk = act.getAttribute('data-t');
+      if(hk && S.hubShow[hk]){ S.hubShow[hk] = (S.hubShow[hk] || PAGE_LIMIT) + PAGE_LIMIT; renderHubResults(); }
+    }else if(a === 'listmore'){
+      var lk = act.getAttribute('data-list');
+      if(lk === 'sec'){ S.secLimit = (S.secLimit || PAGE_LIMIT) + PAGE_LIMIT; renderSec(); }
+      else if(lk === 'eol'){ S.eolLimit = (S.eolLimit || PAGE_LIMIT) + PAGE_LIMIT; renderEol(); }
+      else if(lk === 'news'){ S.newsLimit = (S.newsLimit || PAGE_LIMIT) + PAGE_LIMIT; renderNews(); }
     }else if(a === 'open-sec'){ openSec(act.getAttribute('data-id')); }
     else if(a === 'open-eol'){ openEol(act.getAttribute('data-id')); }
     else if(a === 'open-news'){ openNews(act.getAttribute('data-id')); }
@@ -2336,7 +2580,12 @@ JS = r"""
       var evObj = SEC_BY_ID[eid];
       markViewed('sec', eid, evObj ? evObj.title : '');
       S.secOpen[eid] = !S.secOpen[eid];
-      renderSec();
+      if(S.secOpen[eid] && evObj && !evObj._detail){
+        renderSec();
+        loadSecDetail(function(){ renderSec(); });
+      }else{
+        renderSec();
+      }
     }else if(a === 'back-home'){ backHome(); }
     else if(a === 'eol-note'){
       var rid = act.getAttribute('data-id');
@@ -2351,6 +2600,7 @@ JS = r"""
     else if(a === 'light'){
       var lv = act.getAttribute('data-val');
       S.secLight = (S.secLight === lv) ? '' : lv;   // 再點同一盞燈＝取消篩選
+      S.secLimit = PAGE_LIMIT;
       renderSec();
     }
     else if(a === 'expand-sec'){
@@ -2359,6 +2609,9 @@ JS = r"""
       act.setAttribute('data-open', open ? '0' : '1');
       act.textContent = open ? '全部展開' : '全部收起';
       renderSec();
+      if(!open){
+        loadSecDetail(function(){ renderSec(); });
+      }
     }
   }
 
@@ -2368,6 +2621,8 @@ JS = r"""
       RETURN_FROM_DASH = /(\?|&)from=dashboard/.test(String((typeof location !== 'undefined' && location && location.search) || ''));
     }catch(e){ RETURN_FROM_DASH = false; }
     buildIndex();
+    initWorker();
+    if(typeof window !== 'undefined'){ window.__HUB_OPEN_PRODUCT__ = openProduct; window.__HUB_OPEN_SEC__ = openSec; }
     document.addEventListener('click', function(ev){
       var t = ev.target;
       /* Fix 1：由主頁直接跳去 Dashboard 內嘅產品／家族／公告——記住位置與「上次查看」再放行 */
@@ -2394,17 +2649,18 @@ JS = r"""
     document.querySelectorAll('.more[data-goto]').forEach(function(b){
       b.addEventListener('click', function(){ setTab(b.getAttribute('data-goto')); });
     });
-    // home search
+    // home search（150ms debounce + IME composition guard）
     var q = $('hubSearch');
-    var timer = null;
-    q.addEventListener('input', function(){
-      clearTimeout(timer);
-      S.hubQ = q.value;
-      timer = setTimeout(runHub, 110);
+    bindSearchInput(q, function(val){
+      S.hubQ = val;
+      S.hubShow = {sec:PAGE_LIMIT, product:PAGE_LIMIT, eol:PAGE_LIMIT, news:PAGE_LIMIT};
+      runHub();
     });
     var clr = $('hubClear');
     if(clr){ clr.addEventListener('click', function(){
       S.hubQ = ''; S.hubChip = ''; q.value = '';
+      if(q.__cancelDebounce){ q.__cancelDebounce(); }
+      S.hubShow = {sec:PAGE_LIMIT, product:PAGE_LIMIT, eol:PAGE_LIMIT, news:PAGE_LIMIT};
       runHub(); q.focus();
     }); }
     // home time window
@@ -2418,27 +2674,27 @@ JS = r"""
     var chk = $('chkBtn');
     if(chk){ chk.addEventListener('click', checkUpdate); }
     // sec filters
-    $('secQ').addEventListener('input', function(){ S.secQ = $('secQ').value; renderSec(); });
+    bindSearchInput($('secQ'), function(val){ S.secQ = val; S.secLimit = PAGE_LIMIT; renderSec(); });
     document.querySelectorAll('[data-seg="secSrc"] button').forEach(function(b){
-      b.addEventListener('click', function(){ S.secSrc = b.getAttribute('data-val'); setSecSeg('secSrc', S.secSrc); renderSec(); });
+      b.addEventListener('click', function(){ S.secSrc = b.getAttribute('data-val'); setSecSeg('secSrc', S.secSrc); S.secLimit = PAGE_LIMIT; renderSec(); });
     });
     document.querySelectorAll('[data-seg="secSev"] button').forEach(function(b){
-      b.addEventListener('click', function(){ S.secSev = b.getAttribute('data-val'); setSecSeg('secSev', S.secSev); renderSec(); });
+      b.addEventListener('click', function(){ S.secSev = b.getAttribute('data-val'); setSecSeg('secSev', S.secSev); S.secLimit = PAGE_LIMIT; renderSec(); });
     });
-    $('secKev').addEventListener('change', function(){ S.secKev = $('secKev').checked; renderSec(); });
-    $('secWont').addEventListener('change', function(){ S.secWont = $('secWont').checked; renderSec(); });
+    $('secKev').addEventListener('change', function(){ S.secKev = $('secKev').checked; S.secLimit = PAGE_LIMIT; renderSec(); });
+    $('secWont').addEventListener('change', function(){ S.secWont = $('secWont').checked; S.secLimit = PAGE_LIMIT; renderSec(); });
     // eol filters
-    $('eolQ').addEventListener('input', function(){ S.eolQ = $('eolQ').value; renderEol(); });
+    bindSearchInput($('eolQ'), function(val){ S.eolQ = val; S.eolLimit = PAGE_LIMIT; renderEol(); });
     document.querySelectorAll('[data-seg="eolSrc"] button').forEach(function(b){
-      b.addEventListener('click', function(){ S.eolSrc = b.getAttribute('data-val'); setSecSeg('eolSrc', S.eolSrc); renderEol(); });
+      b.addEventListener('click', function(){ S.eolSrc = b.getAttribute('data-val'); setSecSeg('eolSrc', S.eolSrc); S.eolLimit = PAGE_LIMIT; renderEol(); });
     });
     document.querySelectorAll('[data-seg="eolStatus"] button').forEach(function(b){
-      b.addEventListener('click', function(){ S.eolStatus = b.getAttribute('data-val'); setSecSeg('eolStatus', S.eolStatus); renderEol(); });
+      b.addEventListener('click', function(){ S.eolStatus = b.getAttribute('data-val'); setSecSeg('eolStatus', S.eolStatus); S.eolLimit = PAGE_LIMIT; renderEol(); });
     });
     // news filters
-    $('newsQ').addEventListener('input', function(){ S.newsQ = $('newsQ').value; renderNews(); });
+    bindSearchInput($('newsQ'), function(val){ S.newsQ = val; S.newsLimit = PAGE_LIMIT; renderNews(); });
     document.querySelectorAll('[data-seg="newsCat"] button').forEach(function(b){
-      b.addEventListener('click', function(){ S.newsCat = b.getAttribute('data-val'); setSecSeg('newsCat', S.newsCat); renderNews(); });
+      b.addEventListener('click', function(){ S.newsCat = b.getAttribute('data-val'); setSecSeg('newsCat', S.newsCat); S.newsLimit = PAGE_LIMIT; renderNews(); });
     });
     // modal
     $('modal').addEventListener('click', function(ev){
@@ -2486,12 +2742,62 @@ JS = r"""
 """
 
 
-def render_html(payload):
-    data_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    data_json = data_json.replace("</", "<\\/")
+HUB_LOADER_JS = r"""
+(function(){
+  var cfg = window.__HUB_CFG__ || {};
+  var bar = document.getElementById('bootBar');
+  var started = false, dataDone = false, dataErr = '', payload = null;
+  var logosReady = (typeof window.sesameLogoImg === 'function');
+  function say(msg, err){ if(bar){ bar.textContent = msg; if(err){ bar.className = 'bootbar err'; } } }
+  function hideBar(){ if(bar && bar.parentNode){ bar.parentNode.removeChild(bar); } }
+  function tryStart(){
+    if(started || !dataDone || !logosReady){ return; }
+    if(dataErr){ say('資料載入失敗：' + dataErr + '（請重新整理或檢查網絡）', true); return; }
+    started = true;
+    try{ window.__HUB_BOOT__(payload); hideBar(); }
+    catch(err){ say('頁面初始化失敗：' + ((err && err.message) || err), true); if(window.console && console.error){ console.error(err); } }
+    try{
+      if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+        navigator.serviceWorker.register('sw.js').catch(function(){});
+      }
+    }catch(e){}
+  }
+  var tries = 0;
+  function pollLogos(){
+    if(logosReady || typeof window.sesameLogoImg === 'function'){ logosReady = true; tryStart(); return; }
+    tries++;
+    if(tries > 120){
+      window.sesameLogoImg = window.sesameLogoImg || function(){ return ''; };
+      window.sesameLogoPair = window.sesameLogoPair || function(){ return ''; };
+      window.sesameLogoSlug = window.sesameLogoSlug || function(){ return ''; };
+      window.sesameOrigin = window.sesameOrigin || function(){ return ''; };
+      window.sesameOriginTag = window.sesameOriginTag || function(){ return ''; };
+      logosReady = true; tryStart(); return;
+    }
+    setTimeout(pollLogos, 50);
+  }
+  pollLogos();
+  if(typeof fetch !== 'function'){ dataDone = true; dataErr = '此瀏覽器不支援 fetch'; tryStart(); return; }
+  fetch(cfg.core).then(function(r){ if(!r.ok){ throw new Error('HTTP ' + r.status); } return r.json(); })
+    .then(function(obj){ payload = obj; dataDone = true; tryStart(); })
+    .catch(function(e){ dataDone = true; dataErr = (e && e.message) ? e.message : String(e); tryStart(); });
+})();
+"""
+
+HUB_EXTRA_CSS = (
+    ".ev-load{padding:12px 0;font-size:12.5px;color:#6b7280}\n"
+)
+
+
+def render_html(payload, cfg):
     meta = payload["meta"]
     hw = meta["hw"]
     sw = meta["sw"]
+    css_all = publish_assets.minify_css(CSS + "\n" + LOGO_CSS + "\n" + publish_assets.BOOT_CSS + HUB_EXTRA_CSS)
+    js_min = publish_assets.minify_js_safe(JS, "hub-js")
+    logos_url = cfg["logos"]
+    cfg_json = json.dumps({k: cfg[k] for k in ("core", "secDetail", "prodDetail", "worker")}, ensure_ascii=False)
+    boot_css_bar = publish_assets.BOOT_BAR_HTML
 
     def seg(group, items, first_all=None, label=""):
         out = []
@@ -2544,11 +2850,10 @@ def render_html(payload):
 <meta name="color-scheme" content="light">
 <meta name="description" content="Sesame Dashboard 新聞中心：硬件 {hw['products']} 款與軟件 {sw['families']} 個家族的最新消息、{meta['security_total']} 宗資安事件（含完整時間線）、EOL／EOS 與業界併購授權新聞，可即時搜尋產品、CVE、KB、CISA KEV。">
 <title>Sesame Dashboard｜企業 IT 新聞中心</title>
-<style>{CSS}
-{LOGO_CSS}</style>
+<style>{css_all}</style>\n<script src="{logos_url}" defer></script>
 </head>
 <body data-built="{meta['built']}">
-<div class="wrap">
+{boot_css_bar}<div class="wrap">
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true">{SESAME_HUB_SVG}</div>
@@ -2679,10 +2984,12 @@ def render_html(payload):
 
 <div id="modal" class="modal" hidden></div>
 
-<script>var DATA={data_json};
-window.__DASH_SVGS = {json.dumps({"hw": SESAME_HW_SVG, "sw": SESAME_SW_SVG, "calc": SESAME_CALC_SVG})};</script>
-<script>{build_logo_js()}</script>
-<script>{JS}</script>
+<script>window.__DASH_SVGS = {json.dumps({"hw": SESAME_HW_SVG, "sw": SESAME_SW_SVG, "calc": SESAME_CALC_SVG})};
+window.__HUB_CFG__ = {cfg_json};</script>
+<script>window.__HUB_BOOT__ = function (DATA) {{
+{js_min}
+}};</script>
+<script>{HUB_LOADER_JS}</script>
 <noscript><p style="padding:16px">此頁需要 JavaScript 才能顯示互動內容。</noscript>
 </body>
 </html>
@@ -2694,21 +3001,77 @@ window.__DASH_SVGS = {json.dumps({"hw": SESAME_HW_SVG, "sw": SESAME_SW_SVG, "cal
 # 入口
 # --------------------------------------------------------------------------
 
+def split_payload(payload):
+    """Split the hub payload into (core, sec_detail, prod_detail).
+
+    core keeps everything the home page, search index and card lists need.
+    sec_detail  : security event id -> {timeline, summary, patched, source}
+    prod_detail : hardware product id ('p<i>') -> {spec, note}
+    Both detail maps are fetched lazily by index.html on demand.
+    """
+    sec_detail = {}
+    for ev in payload.get("security", []):
+        d = {}
+        for k in SEC_DETAIL_FIELDS:
+            if k in ev:
+                d[k] = ev.pop(k)
+        sec_detail[ev["id"]] = d
+    prod_detail = {}
+    for i, p in enumerate(payload.get("products", [])):
+        d = {}
+        for k in PROD_DETAIL_FIELDS:
+            if k in p:
+                d[k] = p.pop(k)
+        if d:
+            prod_detail["p%d" % i] = d
+    return payload, sec_detail, prod_detail
+
+
+def write_data_file(name, obj):
+    """Write publish/data/<name>.json compactly; returns (relative_url, sha256_8)."""
+    os.makedirs(DATA_DIR, exist_ok=True)
+    text = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    data = text.encode("utf-8")
+    with open(os.path.join(DATA_DIR, name), "wb") as f:
+        f.write(data)
+    return "data/" + name, publish_assets.sha8(data)
+
+
 def build_hub(out_path=None, dry_run=False):
     payload = build_payload()
-    html_text = render_html(payload)
+    core, sec_detail, prod_detail = split_payload(payload)
     meta = payload["meta"]
-    if not dry_run:
-        with open(out_path or OUT_PATH, "w", encoding="utf-8") as f:
-            f.write(html_text)
+    if dry_run:
+        print(f"[build_hub] 資安 {meta['security_total']} 宗（硬件 {meta['hw']['security']}／"
+              f"軟件 {meta['sw']['security']}／庫外 {meta['ext']['security']}）· "
+              f"EOL/EOS {meta['eol_total']} 項（90 日內 {meta['eol_near']}）· "
+              f"業界新聞 {meta['industry_total']} 則 · 硬件 {meta['hw']['products']} 款 · "
+              f"軟件 {meta['sw']['families']} 家族（dry-run，未寫檔）")
+        return out_path or OUT_PATH
+
+    core_url, core_hash = write_data_file("hub-core.json", core)
+    sec_url, sec_hash = write_data_file("hub-sec-detail.json", sec_detail)
+    prod_url, prod_hash = write_data_file("hub-prod-detail.json", prod_detail)
+    logos_rel, logos_hash = logos_asset()
+    worker_hash = publish_assets.search_worker_hash()
+    cfg = {
+        "core": f"{core_url}?v={core_hash}",
+        "secDetail": f"{sec_url}?v={sec_hash}",
+        "prodDetail": f"{prod_url}?v={prod_hash}",
+        "worker": f"search-worker.js?v={worker_hash}",
+        "logos": f"{logos_rel}?v={logos_hash}",
+    }
+    html_text = render_html(payload, cfg)
+    with open(out_path or OUT_PATH, "w", encoding="utf-8") as f:
+        f.write(html_text)
     size = len(html_text.encode("utf-8")) / 1048576
     print(f"[build_hub] 資安 {meta['security_total']} 宗（硬件 {meta['hw']['security']}／"
           f"軟件 {meta['sw']['security']}／庫外 {meta['ext']['security']}）· "
           f"EOL/EOS {meta['eol_total']} 項（90 日內 {meta['eol_near']}）· "
           f"業界新聞 {meta['industry_total']} 則 · 硬件 {meta['hw']['products']} 款 · "
           f"軟件 {meta['sw']['families']} 家族")
-    if not dry_run:
-        print(f"[build_hub] 已產生 {os.path.relpath(out_path or OUT_PATH, ROOT)}（{size:.2f} MB）— {meta['built']}")
+    print(f"[build_hub] 已產生 {os.path.relpath(out_path or OUT_PATH, ROOT)}（{size:.2f} MB）— {meta['built']}")
+    print(f"[build_hub] 拆分資料：{cfg['core']} · {cfg['secDetail']} · {cfg['prodDetail']}")
     return out_path or OUT_PATH
 
 
